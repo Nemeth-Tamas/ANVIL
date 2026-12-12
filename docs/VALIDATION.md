@@ -87,3 +87,11 @@ Do not record sensitive host output here. Record only sanitized measurements and
 | 2026-12-12 | M0 | Install interactive shell dependencies | PASS: `zsh`, `fzf`, `zoxide`, `starship`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, `zsh-completions`, `bat`, `eza`, `btop` all installed per `pacman -Q` |
 | 2026-12-12 | M0 | Attempt `bootctl get-default` | EXPECTED CLI MISMATCH: systemd-boot 262 does not implement `get-default`; use `bootctl status` or `bootctl list` to inspect default marker; `bootctl set-default anvil.conf` to set it |
 | Pending | M0 | Verify/set persistent boot default to `anvil.conf` and verify Zsh widgets/plugins | NOT RUN |
+
+| 2026-12-12 | M0 | Verify persistent systemd-boot default | PASS: privileged `bootctl status` reports default entry title `ANVIL - Nimbus Headless Arch`, ID `anvil.conf` |
+| 2026-12-12 | M0 | Verify interactive Zsh initialization | PASS: `zsh -ic` reports `Autosuggestions: 1`, `Syntax highlighting: 1`, `Completion: 1` |
+| 2026-12-12 | M0 | Verify required shell packages | PASS: `pacman -Q` confirms zsh, fzf, zoxide, starship, zsh-autosuggestions, zsh-syntax-highlighting, zsh-completions, bat, eza and btop |
+| 2026-12-12 | H0 | User-approved removal of old Arch Btrfs root | PASS: cleanup command completed; nested subvolumes 259 (`var/lib/portables`) and 260 (`var/lib/machines`) deleted, followed by old root subvolume 256 (`@`) |
+| 2026-12-12 | H0 | Remove legacy boot entries and artifacts | PASS: cleanup command completed; `arch.conf`, `arch-lts.conf`, old root-level kernel/initramfs images and Intel microcode removed; ANVIL `anvil.conf` and `/anvil/` artifacts retained |
+| 2026-12-12 | H0 | Preserve shared data | PASS by completed cleanup script: `@home` and `@snapshots` were not targeted for deletion |
+| 2026-12-12 | H0 | Close headless host migration | PASS: user confirms the complete cleanup sequence returned `CLEANUP COMPLETE`; no old-Arch rollback path remains by design |
