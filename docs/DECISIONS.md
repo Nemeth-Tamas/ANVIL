@@ -31,3 +31,6 @@
 
 | D022 | Accepted | Btrfs is built into both staged kernels (verified in `modules.builtin`); do not force-load it as an external initramfs module or rebuild images unnecessarily. |
 | D023 | Accepted | Keep the existing systemd-boot persistent default `arch.conf`; stage ANVIL kernel artifacts under ESP `/anvil/`, add separate standard/LTS entries, and use one-shot selection for initial testing only. |
+| D024 | Accepted | Use the existing systemd-boot ESP without replacing the loader: keep legacy Arch entries/default unchanged and place ANVIL kernels/initramfs/microcode in `/anvil/` with separate standard/LTS entries. |
+| D025 | Accepted | New ANVIL root mounts ESP at `/efi` and bind-mounts `/efi/anvil` at `/boot`, isolating future kernel updates from the existing Arch boot artifacts. |
+| D026 | Accepted | First ANVIL boot must use systemd-boot one-shot selection while persistent default remains `arch.conf`; require explicit approval and practical physical recovery before reboot. |
