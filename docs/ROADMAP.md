@@ -4,8 +4,8 @@ Work one milestone at a time. A milestone passes only after its acceptance evide
 
 | ID | State | Deliverable / acceptance gate |
 |---|---|---|
-| M0 | Active | Nimbus inventory and recovery gate. Staged headless Arch, SSH, Wi-Fi, DHCP reservation, built-in Btrfs support and services verified; isolate EFI entries and confirm physical recovery before one-shot first boot. |
-| H0 | Staging in progress; EFI preparation next | Minimal Arch root, SSH, Wi-Fi, headless target and time sync configured. Isolated ESP artifacts/entries next; first-boot acceptance requires independent SSH verification and rollback to old root; no USB, monitor, or GUI. |
+| M0 | Active — post-first-boot validation | ANVIL first boot and independent Windows SSH login PASS; correct Btrfs root and no failed units. Verify live EFI mounts, DNS/time, zram, then demonstrate rollback to old Arch. |
+| H0 | First boot PASS; acceptance pending | Minimal headless Arch booted on standard kernel; SSH independently verified; root is `@anvil-headless`; no failed units; about 496 MiB idle RAM used. Finish mount/DNS/clock/zram checks and rollback test. No GUI/monitor/USB. |
 | M1 | Planned | Minimal Rust service, health endpoint, authenticated access boundary, SQLite migrations, static UI shell; smoke tests and reproducible build. |
 | M2 | Planned | Shared exclusive job runner, bounded workspaces, hard resource limits, cancellation, restart reconciliation; concurrent claim, memory pressure and disk rejection tests. |
 | M3 | Planned | Rescue streamed upload, hash, format identification, metadata, bounded hex/text inspection; synthetic fixtures and safe download/delete. |
