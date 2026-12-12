@@ -1,10 +1,10 @@
 # Headless Arch migration and reinstall plan
 
-Status: **first ANVIL boot and independent SSH login PASS; post-boot mount/network/time/zram validation and old-Arch rollback test remain**.
+Status: **COMPLETE — ANVIL is the permanent headless Nimbus OS; post-boot validation, persistent boot-default selection, Zsh restoration, and user-approved old-root/legacy-boot cleanup all completed.**
 
 ## Goal
 
-Turn Nimbus into a genuinely headless Arch appliance without attaching a monitor, keyboard, USB installer, or relying on a desktop session. The current Arch installation is the staging environment. Build a clean minimal root instead of surgically uninstalling desktop packages from the running system.
+Historical goal (completed): turn Nimbus into a genuinely headless Arch appliance without attaching a monitor, keyboard, USB installer, or relying on a desktop session. A clean minimal root was staged and promoted; the original Arch root was subsequently removed.
 
 ## Live first-pass findings (2026-12-12)
 
@@ -309,3 +309,17 @@ The user identity is `notmikee`, UID/GID 1000, in `wheel`, with shell `/usr/bin/
 - User explicitly waives the old-Arch rollback test and wants ANVIL to be the permanent Nimbus OS. Last observed bootloader state: current entry `anvil.conf`, persistent default still `arch.conf`. Set persistent default to `anvil.conf`; verify and perform one ordinary reboot before any deletion of the old `@` subvolume or legacy EFI entries.
 - Restored compressed swap: `zram-generator` config `/etc/systemd/zram-generator.conf` sets 4096 MiB, zstd, priority 100. Verified active `/dev/zram0`, 4 GiB, 0 used, priority 100.
 - Preserve the shared Zsh setup. Install `fzf`, `zoxide`, `starship`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, `zsh-completions`, and `bat` (the existing `cat` alias target); inspect the current `.zshrc` for `fpath`/ `compinit` and plugin ordering rather than replacing it.
+
+
+## Final migration and cleanup outcome (2026-12-12)
+
+This final section supersedes earlier planning text that says to preserve the old root or perform a rollback test.
+
+- ANVIL booted from Btrfs subvolume `@anvil-headless`, accepted independent SSH, and survived an ordinary reboot. Its persistent systemd-boot default was explicitly set and verified as `anvil.conf` (title: **ANVIL - Nimbus Headless Arch**).
+- Live host validation passed for root/home/ESP/isolated boot mounts, Wi-Fi/DNS, NTP, `multi-user.target`, zero failed units, and 4 GiB zstd zram.
+- Zsh dependencies were installed and interactive initialization verified: autosuggestions widget, syntax-highlighting version, and compinit function all returned present.
+- With explicit user approval, the old nested Btrfs subvolumes `var/lib/portables` (ID 259) and `var/lib/machines` (ID 260) were deleted, followed by the former Arch root subvolume `@` (ID 256).
+- Legacy EFI entries `arch.conf` and `arch-lts.conf` and old root-level kernel/initramfs/Intel-microcode artifacts were removed. ANVIL entries and artifacts under ESP `/anvil/` were retained.
+- Shared `@home` and `@snapshots` were preserved.
+- The user explicitly waived the old-Arch rollback test. The former root no longer exists and must not be presented as a rollback option.
+- M0/H0 are closed. The next project milestone is M1: implement the minimal Rust/Axum service foundation, health endpoint, authenticated access boundary, SQLite migrations, and static UI shell.
