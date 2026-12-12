@@ -16,7 +16,7 @@ Updated: 2026-12-12
 
 ## Next action
 
-Next: preview `genfstab -U /mnt/anvil` and inspect the staged root's `/boot` contents and existing fstab state. Once reviewed, write the generated fstab. The generated fstab preview is verified: it contains exactly the new root (`@anvil-headless`), shared `/home` (`@home`) and `/.snapshots` (`@snapshots`); no ESP entry is present. Next write this fstab and configure timezone (`Europe/Budapest`), English locale, hostname, then inspect/create the user and SSH access. Keep the ESP unmounted until the dedicated boot-artifact layout is prepared.
+Generated fstab is written with root (`@anvil-headless`), shared `/home` (`@home`) and `/.snapshots` (`@snapshots`); no ESP entry. Staged timezone is `Europe/Budapest`, locale `en_US.UTF-8` is generated and selected, hostname is `nimbus`. Existing user is `notmikee` UID/GID 1000, supplementary groups `wheel` 998, `render` 987, `video` 983; `/home/notmikee` is owned 1000:1000 mode 700 and has no `.ssh` directory. New root already has `wheel` 998, `render` 987, `video` 983 but no GID 1000 primary group or user. Existing sshd effective settings: port 22, root login disabled, password authentication enabled, public-key authentication disabled, PAM enabled, MaxAuthTries 20; existing RSA host key is configured, with RSA/ECDSA/Ed25519/MLDSA key files present. New root currently has no SSH host keys. Next create primary group/user without modifying shared home ownership, configure sudo, set the account password interactively, and preserve the existing RSA host key identity. Inspect SSH config Include behavior before adding a drop-in.
 
 ## Acceptance pending
 
