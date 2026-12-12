@@ -45,3 +45,5 @@
 | D034 | Accepted | The HTTP listener defaults to loopback. Remote browser access is blocked until a TLS reverse proxy and explicit trusted-LAN/WireGuard allowlist are configured; never expose the app port directly. |
 | D035 | Accepted | Run as dedicated system account anvil with no login shell. Binary/UI live under /opt/anvil, root-owned secrets under /etc/anvil/anvil.env, and private SQLite state under /var/lib/anvil (0700 directory, 0600 database on Unix). |
 | D036 | Accepted | The systemd template starts with a 512 MiB process memory ceiling and 64-task ceiling. These are application guardrails, not a substitute for M2 per-job resource enforcement. |
+
+| D037 | Accepted | Commit Cargo.lock and web/package-lock.json; CI uses locked Cargo builds/tests and npm ci, runs npm audit at high severity, and builds the React/TypeScript static UI. Vite was raised to 6.4.5 after the initial 6.2.6 line was found to have published advisories. |

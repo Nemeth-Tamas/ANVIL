@@ -23,14 +23,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - name: Resolve first-run lockfiles
-        run: |
-          if [ ! -f Cargo.lock ]; then cargo generate-lockfile; fi
-          if [ ! -f web/package-lock.json ]; then
-            cd web
-            npm install --package-lock-only --ignore-scripts
-          fi
+          cache: npm
+          cache-dependency-path: web/package-lock.json
 
       - name: Check Rust formatting
         run: cargo fmt --all -- --check
@@ -55,40 +49,3 @@ jobs:
       - name: Build static frontend
         working-directory: web
         run: npm run build
-
-      - name: Preserve generated lockfiles during M1 bootstrap
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: anvil-lockfiles
-          path: |
-            Cargo.lock
-            web/package-lock.json
-          if-no-files-found: warn
-
-  commit-lockfiles:
-    needs: application
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Download generated lockfiles
-        uses: actions/download-artifact@v4
-        with:
-          name: anvil-lockfiles
-          path: .
-
-      - name: Commit first-run lockfiles
-        run: |
-          git add Cargo.lock web/package-lock.json
-          if git diff --cached --quiet; then
-            echo "Dependency lockfiles are already committed."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "build: pin Rust and frontend dependency lockfiles"
-          git push origin HEAD:master

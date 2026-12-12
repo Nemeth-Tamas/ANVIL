@@ -22,24 +22,29 @@ Then inspect the latest commit and CI state on the repository's default branch b
 
 ## Development
 
-Requirements: stable Rust with rustfmt and clippy, Node.js 22 and npm.
+Requirements: stable Rust with rustfmt and clippy, Node.js 22 and npm. Cargo.lock and web/package-lock.json are committed; use the locked commands below.
 
 1. Build the browser application:
    ~~~sh
    cd web
    npm ci
+   npm audit --audit-level=high
    npm run build
    cd ..
    ~~~
-2. Generate an Argon2id password hash:
+2. Build the Rust service:
+   ~~~sh
+   cargo build --release --locked
+   ~~~
+3. Generate an Argon2id password hash:
    ~~~sh
    cargo run -- hash-password
    ~~~
-3. Generate a session signing key:
+4. Generate a session signing key:
    ~~~sh
    openssl rand -hex 32
    ~~~
-4. Export the generated values and start the service locally:
+5. Export the generated values and start the service locally:
    ~~~sh
    export ANVIL_BIND=127.0.0.1:8080
    export ANVIL_DATA_DIR=./data
@@ -49,7 +54,7 @@ Requirements: stable Rust with rustfmt and clippy, Node.js 22 and npm.
    export ANVIL_SESSION_KEY_HEX='<generated 64-character hex key>'
    cargo run
    ~~~
-5. Open http://127.0.0.1:8080. The development cookie is not marked Secure because this local-only example uses HTTP.
+6. Open http://127.0.0.1:8080. The development cookie is not marked Secure because this local-only example uses HTTP.
 
 The service refuses to start without both authentication secrets. Do not commit them. /health is a minimal unauthenticated liveness endpoint; /api/session requires a valid signed session. Login attempts are limited to 10 per minute per process. The session cookie is HttpOnly, SameSite=Strict, and expires after eight hours. CORS is not enabled.
 
@@ -65,7 +70,7 @@ A typical host account is created with:
 sudo useradd --system --home-dir /var/lib/anvil --create-home --shell /usr/bin/nologin anvil
 ~~~
 
-Install the release binary at /opt/anvil/bin/anvil, the built frontend at /opt/anvil/web/dist, the unit at /etc/systemd/system/anvil.service, and a root-owned mode-0600 environment file at /etc/anvil/anvil.env. Generate a password hash with the installed binary and a new session key with openssl rand -hex 32. Review the unit and filesystem permissions before enabling it. No deployment commands have been run on Nimbus as part of M1.
+On a trusted build machine, run cargo build --release --locked and (inside web/) npm ci && npm run build. Install the release binary at /opt/anvil/bin/anvil, the built frontend at /opt/anvil/web/dist, the unit at /etc/systemd/system/anvil.service, and a root-owned mode-0600 environment file at /etc/anvil/anvil.env. Generate a password hash with the installed binary and a new session key with openssl rand -hex 32. Review the unit and filesystem permissions before enabling it. No deployment commands have been run on Nimbus as part of M1.
 
 ## Non-negotiables
 

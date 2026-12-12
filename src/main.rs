@@ -54,6 +54,9 @@ fn hash_password() -> Result<()> {
     if password.len() < 16 {
         bail!("password must contain at least 16 bytes");
     }
+    if password.len() > 1024 {
+        bail!("password must contain at most 1024 bytes");
+    }
 
     let salt = SaltString::generate(&mut OsRng);
     let hash = Argon2::default()

@@ -98,6 +98,33 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn serves_static_index_file() {
+        let directory = tempfile::tempdir().expect("temporary web directory");
+        std::fs::write(
+            directory.path().join("index.html"),
+            "<!doctype html><title>ANVIL static shell</title>",
+        )
+        .expect("write static index");
+
+        let app = router(test_auth_state(), directory.path().to_path_buf());
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/")
+                    .body(Body::empty())
+                    .expect("static index request"),
+            )
+            .await
+            .expect("static index response");
+
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = to_bytes(response.into_body(), 1024)
+            .await
+            .expect("static index body");
+        assert!(String::from_utf8_lossy(&body).contains("ANVIL static shell"));
+    }
+
+    #[tokio::test]
     async fn protected_session_rejects_anonymous_requests() {
         let app = router(test_auth_state(), PathBuf::from("web/dist"));
         let response = app
