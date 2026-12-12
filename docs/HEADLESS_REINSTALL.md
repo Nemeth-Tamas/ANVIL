@@ -1,6 +1,6 @@
 # Headless Arch migration and reinstall plan
 
-Status: **in progress; minimal packages installed, fstab written, timezone/locale/hostname configured; user and SSH identity audit next**.
+Status: **in progress; minimal packages, fstab, locale/timezone/hostname, user and sudo configured; SSH and Wi-Fi configuration next**.
 
 ## Goal
 
@@ -213,3 +213,13 @@ The user identity is `notmikee`, UID/GID 1000, in `wheel`, with shell `/usr/bin/
 - Existing host contains RSA, ECDSA, Ed25519 and MLDSA+Ed25519 host-key pairs (private mode 0600, public mode 0644). Target root currently has no SSH host keys. Preserve the active RSA key in the new root to avoid changing the server identity; other key pairs can also be copied for later use, but configure RSA as the active host key initially to match the old server.
 - Target already has `wheel` GID 998, `render` GID 987 and `video` GID 983. It has no GID 1000 primary group or `notmikee` user.
 - Next: create `notmikee` primary group GID 1000 and user UID 1000 with supplementary groups `wheel,render,video`, using `useradd -M` so the existing shared home is neither recreated nor chowned. Enable standard passworded sudo for `%wheel`. Set the account password interactively (use the current SSH password if continuity is desired; never paste it into chat). Copy existing SSH host keys locally, mode-preserving, and explicitly configure the RSA host key plus password-based login. Inspect target sshd Include handling before selecting a drop-in.
+
+
+## Account and SSH identity configuration (2026-12-12)
+
+- Created primary group `notmikee` GID 1000 and user `notmikee` UID 1000, shell `/usr/bin/zsh`, supplementary groups `wheel`, `render`, `video`. Used `useradd -M`; existing shared home was not recreated or chowned. Verified it remains owner 1000:1000, mode 0700.
+- Added `%wheel ALL=(ALL:ALL) ALL` in `/etc/sudoers.d/10-wheel`; `visudo -cf` passed.
+- Copied the existing active RSA SSH host private/public key pair to the staged root with mode 0600/0644 and verified matching fingerprints. No key material entered Git or chat.
+- New `sshd_config` includes `/etc/ssh/sshd_config.d/*.conf`; the inspection found one drop-in directive `UsePAM yes`. Need inspect exact drop-in filename/content and effective settings before adding an early `00-anvil.conf`.
+- Password command was given separately but is not present in the submitted output; do not assume the account password has been set. Run `sudo arch-chroot /mnt/anvil passwd notmikee` interactively if not already completed.
+- Next: set/confirm password, inspect drop-in list, configure staged sshd to match existing port 22/password auth/PAM/MaxAuthTries 20/root-login disabled/public-key auth disabled, validate with `sshd -t` and `sshd -T`. Then copy the NetworkManager Wi-Fi profile securely and enable services.
