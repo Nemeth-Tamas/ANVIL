@@ -22,7 +22,8 @@ Do not record sensitive host output here. Record only sanitized measurements and
 | 2026-12-12 | H0 | Create staged Btrfs subvolume | PASS: created `@anvil-headless` (subvolume ID 261), mounted at `/mnt/anvil`; existing roots and ESP untouched |
 | 2026-12-12 | H0 | Mount existing home and snapshots into staged root | PASS: `@home` at `/mnt/anvil/home` and `@snapshots` at `/mnt/anvil/.snapshots`; both verified with `findmnt` |
 | 2026-12-12 | H0 | Invoke `pacstrap` on Nimbus | BLOCKED: shell returned `pacstrap: command not found`; no package installation started |
-| Pending | H0 | Install host-side `arch-install-scripts` and verify `pacstrap` availability | NOT RUN |
-| Pending | H0 | Minimal Arch package installation via pacstrap | NOT RUN |
+| 2026-12-12 | H0 | Install host-side `arch-install-scripts` | PASS: `pacstrap`, `arch-chroot`, and `genfstab` resolved under `/usr/bin` |
+| 2026-12-12 | H0 | Minimal Arch package installation via `pacstrap -K` | PASS based on transcript: all 181 packages installed; both `linux` and `linux-lts` initramfs images generated successfully. Two mirror timeout messages were followed by package integrity checks passing; vconsole and locale warnings are configuration items, not fatal install errors |
+| Pending | H0 | Verify staged root package database and exact home/snapshots mountpoints | NOT RUN; multi-path `findmnt` invocation in transcript showed no visible output |
 | Pending | H0 | New-root network/SSH configuration and boot artifact isolation | NOT RUN |
 | Pending | H0 | First boot, independent SSH verification and rollback test | NOT RUN |
