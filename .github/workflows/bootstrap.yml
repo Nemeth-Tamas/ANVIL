@@ -1,0 +1,23 @@
+name: Bootstrap checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check shell syntax
+        run: |
+          bash -n scripts/inventory.sh
+          bash -n scripts/headless-preflight.sh
+      - name: Smoke-test safe inventory script
+        run: bash scripts/inventory.sh > /tmp/anvil-inventory.txt
+      - name: Verify agent handover files exist
+        run: |
+          for file in AGENTS.md docs/STATUS.md docs/ROADMAP.md docs/ARCHITECTURE.md docs/HEADLESS_REINSTALL.md docs/DECISIONS.md docs/VALIDATION.md; do
+            test -s "$file"
+          done
