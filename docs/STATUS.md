@@ -10,16 +10,16 @@ Updated: 2026-12-12
 - Network: Intel AX201 (iwlwifi), system-level NetworkManager profile `Nemeth_home_5G` verified on old root, user confirms DHCP reservation. Ethernet currently has no carrier.
 - Account: new root now has `notmikee` UID/GID 1000, supplementary `wheel` 998, `render` 987, `video` 983. Shared home remains owned 1000:1000 mode 700. Password-setting command was not included in the latest output; verify/set it before first boot.
 - Sudo: `%wheel ALL=(ALL:ALL) ALL` configured in `/etc/sudoers.d/10-wheel`; `visudo -cf` passed.
-- SSH identity: existing RSA host key copied into new root and fingerprint matched. Existing server uses port 22, password auth on, pubkey auth off, root login off, PAM on, MaxAuthTries 20. New root's config includes `/etc/ssh/sshd_config.d/*.conf`; one existing drop-in contains `UsePAM yes`. Need inspect drop-in filename/content, add an early ANVIL drop-in, validate with `sshd -t` and `sshd -T`.
+- SSH identity: existing RSA host key copied into new root and fingerprint matched. Existing server uses port 22, password auth on, pubkey auth off, root login off, PAM on, MaxAuthTries 20. New root's config includes `/etc/ssh/sshd_config.d/*.conf`. `99-archlinux.conf` sets `KbdInteractiveAuthentication no`, `UsePAM yes`, and `PrintMotd no`; `20-systemd-userdb.conf` is visible to the shell glob but was omitted by `find -type f`, indicating it is likely a symlink (confirm with `ls -la`/`readlink`). The filtered `sshd -T` produced no matching output; capture its unfiltered stdout/stderr and exit status before writing a drop-in.
 - Boot isolation plan: keep ESP unmounted at `/boot` during staging. Eventually mount ESP at `/efi`, stage files under `/efi/anvil`, bind that directory to new root `/boot`, and create a separate systemd-boot entry. Existing `arch.conf` remains default.
 - Sensitive values (Wi-Fi credentials, IP/MAC, disk UUID inventory, SSH private keys) must never enter Git or chat.
 
 ## Next action
 
 1. If not already done, set the new root's password interactively: `sudo arch-chroot /mnt/anvil passwd notmikee`.
-2. Inspect `/mnt/anvil/etc/ssh/sshd_config` and all drop-in filenames/content (no secrets), and run staged `sshd -T`.
-3. Add an early `00-anvil.conf` preserving the current management policy; validate `sshd -t` and effective settings.
-4. Copy the existing NetworkManager system profile into the staged root with root:root 0600; enable NetworkManager and sshd in the staged root; verify profile metadata without displaying secrets.
+2. Diagnose staged `sshd -T`: inspect drop-in directory including symlinks, then run `sshd -t` and unfiltered `sshd -T` with explicit config path and capture exit status.
+3. If syntax validation passes, add early `00-anvil.conf` preserving the current management policy; validate syntax and effective settings again.
+4. Confirm the new account password is set. Copy the existing NetworkManager system profile into the staged root with root:root 0600; enable NetworkManager and sshd in the staged root; verify profile metadata without displaying secrets.
 5. Inspect initramfs hooks and boot artifact layout, then prepare the isolated ESP directory and boot entry without changing the default.
 6. Confirm a practical physical/automatic recovery route before any one-shot boot. No reboot/cutover yet.
 
