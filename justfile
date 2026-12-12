@@ -28,11 +28,21 @@ buildinstall:
       exit 1
     fi
 
-    echo "==> Installing/updating build dependencies"
-    sudo pacman -Syu --needed base-devel rust nodejs npm git openssl curl just
+    # Just parses this recipe before executing it. If the fast-forward updates
+    # justfile itself, re-exec Just so the current invocation uses the new recipe.
+    recipe_before="$(git rev-parse HEAD:justfile)"
 
     echo "==> Updating ANVIL from origin/master"
     git pull --ff-only origin master
+
+    recipe_after="$(git rev-parse HEAD:justfile)"
+    if [[ "${recipe_before}" != "${recipe_after}" ]]; then
+      echo "==> Deployment recipe changed; restarting with the updated justfile"
+      exec just --justfile "${PWD}/justfile" buildinstall
+    fi
+
+    echo "==> Installing/updating build dependencies"
+    sudo pacman -Syu --needed base-devel rust nodejs npm git openssl curl just
 
     echo "==> Building React frontend"
     (
