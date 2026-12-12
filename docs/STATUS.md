@@ -12,11 +12,11 @@ Updated: 2026-12-12
 - Services: `sshd` and NetworkManager are active/enabled. Current system still boots to `graphical.target`; SDDM is active. The inventory found a large desktop stack (about 1,031 installed packages), confirming that a clean root is preferable to package-by-package removal.
 - Target: a genuinely headless Arch base. Do not remove the current GUI or alter boot/network configuration yet.
 - Provisional strategy: stage a minimal root in a new Btrfs subvolume, reuse the existing `@home` and `@snapshots` mounts, securely copy the system Wi-Fi profile and SSH access, and stage a separate kernel/initramfs and systemd-boot entry. Keep `arch.conf` as default and use a one-shot test boot only after network and rollback checks. AX201/iwlwifi and Intel firmware are identified, and the DHCP reservation is user-confirmed. Boot artifact listing and effective SSH settings still need a corrected privileged inspection: the prior zsh glob did not expand because `/boot` is root-only, and the filtered `sshd -T` command returned no lines.
-- Host staging change: created and mounted the empty Btrfs subvolume `@anvil-headless` at `/mnt/anvil`; verified subvolume ID 261 and approximately 100 GiB free. No packages installed, no ESP/boot files changed, and no reboot performed.
+- Host staging changes: created and mounted Btrfs subvolume `@anvil-headless` at `/mnt/anvil` (ID 261), and mounted existing `@home` and `@snapshots` at `/mnt/anvil/home` and `/mnt/anvil/.snapshots`. All three mounts verified. `pacstrap` was not found on the current host, so package installation did not start. No packages installed into the staged root, no ESP/boot files changed, and no reboot performed.
 
 ## Next action
 
-Next: mount the existing `@home` and `@snapshots` subvolumes into the staged root, then install the minimal package set with `pacstrap` while leaving the ESP unmounted. Keep all kernel artifacts inside the new Btrfs root initially; do not overwrite existing ESP files.
+Next: install the host-side `arch-install-scripts` package (which provides `pacstrap`, `arch-chroot`, and `genfstab`), verify the commands exist, then rerun the minimal package installation into `/mnt/anvil`. `@home` and `@snapshots` are already mounted; do not mount them twice. Keep the ESP unmounted and all kernel artifacts inside the new Btrfs root initially.
 
 ## Acceptance pending
 
