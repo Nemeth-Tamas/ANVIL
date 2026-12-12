@@ -46,3 +46,7 @@ Do not record sensitive host output here. Record only sanitized measurements and
 | 2026-12-12 | H0 | Configure staged SSH policy | PASS: `sshd -t` exit 0; `sshd -T` confirms port 22, RSA-only HostKey, MaxAuthTries 20, PermitRootLogin no, PubkeyAuthentication no, PasswordAuthentication yes, KbdInteractiveAuthentication no, UsePAM yes |
 | 2026-12-12 | H0 | Migrate staged Wi-Fi profile | PASS: active `Nemeth_home_5G` profile copied byte-for-byte; root:root mode 600; autoconnect yes, IPv4 DHCP, unrestricted permissions |
 | 2026-12-12 | H0 | Enable staged network and SSH services | PASS: `NetworkManager.service` and `sshd.service` enabled; NM dispatcher and wait-online dependencies created |
+| 2026-12-12 | H0 | Staged account password status | PASS: `passwd -S notmikee` reports `P` (password set); hash not exposed |
+| 2026-12-12 | H0 | Staged default target inspection | NEEDS CHANGE: currently `graphical.target`; must set `multi-user.target` before first boot |
+| 2026-12-12 | H0 | Staged resolver inspection | PARTIAL: `/etc/resolv.conf` is a regular comments-only file; NetworkManager has no custom DNS override. Expect DHCP DNS to be written by NetworkManager on association; verify after first boot |
+| 2026-12-12 | H0 | Staged timesync and initramfs inspection | PARTIAL: systemd-timesyncd unit available; current initramfs listings show `fsck.btrfs` and Btrfs udev rule but no `btrfs.ko` path. Explicitly include Btrfs module and rebuild/verify both images before boot |
