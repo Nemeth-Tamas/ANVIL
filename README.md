@@ -18,13 +18,7 @@ Then inspect the latest commit and CI state on the repository's default branch b
 
 ## Current milestone
 
-**M0 — read-only Nimbus inventory and headless recovery plan.** From a checkout on Nimbus:
-
-```bash
-bash scripts/headless-preflight.sh
-```
-
-The script is read-only. Review its output before sharing it. Do not commit machine-specific reports, network details, disk identifiers, or host output.
+**M1 — minimal ANVIL application foundation.** Nimbus is now running the permanent headless Arch installation. M0/H0 host migration and cleanup are complete. The next deliverable is the Rust/Axum service skeleton, health endpoint, authenticated access boundary, SQLite migrations, and static UI shell. The repository currently contains bootstrap documentation and read-only inventory tooling; the application is not yet implemented or deployed.
 
 ## Non-negotiables
 
