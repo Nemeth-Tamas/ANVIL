@@ -14,8 +14,8 @@
 | 2026-12-12 | M0 | Review fstab, Btrfs subvolumes, loader.conf and boot entries | PASS: existing root/home/snapshots mounts and systemd-boot entries inspected |
 | 2026-12-12 | M0 | Wi-Fi hardware and firmware identification | PASS: Intel AX201 PCI 8086:43f0, `iwlwifi`, Intel firmware package present |
 | 2026-12-12 | M0 | DHCP reservation | PASS: user confirms reservation for Nimbus; address/MAC intentionally not stored in repository |
-| Pending | M0 | Privileged `/boot` artifact listing, `bootctl list`, effective SSH settings and wireless supplicant check | NOT RUN |
-| Pending | H0 | Staged headless root build, boot, SSH, reboot, and rollback tests on Nimbus | NOT RUN |
+| 2026-12-12 | M0 | Earlier privileged boot/SSH/network inspection checklist | CLOSED: later validation rows record successful bootloader, SSH, NetworkManager and live host checks |
+| 2026-12-12 | H0 | Staged headless root build, boot, SSH and reboot | PASS: completed in subsequent H0 validation rows; rollback test explicitly waived by user |
 
 Do not record sensitive host output here. Record only sanitized measurements and concise test results. Never commit network credentials, MAC addresses, IP configuration, UUIDs/PARTUUIDs, SSH keys, or machine-specific reports.
 
@@ -26,8 +26,8 @@ Do not record sensitive host output here. Record only sanitized measurements and
 | 2026-12-12 | H0 | Minimal Arch package installation via `pacstrap -K` | PASS based on transcript: all 181 packages installed; both `linux` and `linux-lts` initramfs images generated successfully. Two mirror timeout messages were followed by package integrity checks passing; vconsole and locale warnings are configuration items, not fatal install errors |
 | 2026-12-12 | H0 | Verify staged root package database | PASS: `base`, `linux`, `linux-lts`, `linux-firmware-intel`, `networkmanager`, `wpa_supplicant`, and `openssh` all present at expected versions |
 | 2026-12-12 | H0 | Verify exact staged root/home/snapshots mountpoints | PASS: `@anvil-headless` subvolid 261 at `/mnt/anvil`; `@home` subvolid 257 at `/mnt/anvil/home`; `@snapshots` subvolid 258 at `/mnt/anvil/.snapshots` |
-| Pending | H0 | New-root network/SSH configuration and boot artifact isolation | NOT RUN |
-| Pending | H0 | First boot, independent SSH verification and rollback test | NOT RUN |
+| 2026-12-12 | H0 | New-root network/SSH configuration and boot artifact isolation | PASS: later rows verify Wi-Fi profile migration, SSH policy, isolated ESP layout and successful first boot |
+| 2026-12-12 | H0 | First boot and independent SSH verification | PASS in later rows; old-root rollback explicitly waived by user |
 | 2026-12-12 | H0 | Review generated fstab preview | PASS: correct root, shared home and snapshots subvolumes; ESP intentionally absent |
 | 2026-12-12 | H0 | Write staged `/etc/fstab` | PASS: root, shared home and snapshots entries written; ESP intentionally absent |
 | 2026-12-12 | H0 | Configure staged timezone, locale and hostname | PASS: `Europe/Budapest`, `en_US.UTF-8` generated, hostname `nimbus` |
@@ -61,32 +61,32 @@ Do not record sensitive host output here. Record only sanitized measurements and
 | 2026-12-12 | H0 | Create ANVIL boot entries | PASS: `anvil.conf` and `anvil-lts.conf` created; `bootctl list` recognizes both and shows expected kernel/initrd paths and Btrfs root subvolume options |
 | 2026-12-12 | H0 | Add isolated ESP mount layout to staged fstab | PASS: ESP mounted at `/efi`, `/efi/anvil` bind-mounted at `/boot`; both mounts exercised and expected artifacts visible |
 | 2026-12-12 | H0 | Verify old boot configuration unchanged | PASS: hashes of `loader.conf`, `arch.conf`, and `arch-lts.conf` unchanged; persistent default remains `arch.conf` |
-| Pending | H0 | First boot via one-shot entry, independent SSH verification and rollback | BLOCKED pending user confirmation of physical recovery access and explicit reboot approval |
+| 2026-12-12 | H0 | First boot via one-shot entry and independent SSH verification | PASS in later rows; user approved reboot and explicitly waived old-root rollback |
 | 2026-12-12 | H0 | First ANVIL boot | PASS: system reports Arch Linux, hostname `nimbus`, kernel `7.3.8-arch1-1`; `/` is Btrfs subvolume `@anvil-headless` |
 | 2026-12-12 | H0 | Independent SSH after first boot | PASS: fresh Windows SSH login to Nimbus DHCP reservation succeeded with password authentication; preserved RSA fingerprint matched the known host identity under the previous address; `sshd` active/listening on port 22 |
 | 2026-12-12 | H0 | First-boot system health | PASS: `systemctl --failed` returned zero loaded failed units; first-boot memory report approximately 496 MiB used and 7.0 GiB available |
 | 2026-12-12 | H0 | First-boot swap status | NEEDS CONFIGURATION: `free -h` reports Swap 0; old installation had 3.8 GiB zram. Configure and verify zram before heavy workloads |
 | 2026-12-12 | H0 | Shared zsh startup compatibility | COSMETIC: shared `.zshrc` references `fzf`, `zoxide`, `starship`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, absent from minimal root; login still succeeds. Resolve dependencies or guard optional init |
-| Pending | M0 | Verify live `/efi` and `/boot` mounts, DNS, NTP, and current persistent systemd-boot default | NOT RUN |
-| Pending | M0 | Boot old Arch via one-shot entry and return to ANVIL | NOT RUN |
+| 2026-12-12 | M0 | Verify live `/efi` and `/boot` mounts, DNS, NTP, and persistent systemd-boot default | PASS: later live-host and boot-default validation rows |
+| 2026-12-12 | M0 | Boot old Arch via one-shot entry and return to ANVIL | WAIVED by explicit user decision; old Arch root was subsequently deleted |
 | 2026-12-12 | M0 | Live ANVIL mount verification over SSH | PASS: `/` is `@anvil-headless`; `/home` is shared `@home`; `/efi` is the ESP; `/boot` is the ESP `/anvil` bind mount |
 | 2026-12-12 | M0 | Live Wi-Fi and DNS assignment | PASS: NetworkManager reports `Nemeth_home_5G` connected and two DNS servers assigned; addresses intentionally omitted from repository |
 | 2026-12-12 | M0 | Live time synchronization | PASS: timezone `Europe/Budapest`; NTP active; system clock synchronized |
 | 2026-12-12 | M0 | Live default target and failed units | PASS: `multi-user.target`; `systemctl --failed` reports zero loaded failed units |
 | 2026-12-12 | M0 | Unprivileged bootloader status | EXPECTED PERMISSION LIMIT: `/efi` and `/boot` are mounted with restrictive FAT masks (`fmask=0077,dmask=0077`); unprivileged `bootctl status` cannot read ESP metadata. Repeat with `sudo`; do not loosen mount permissions |
 | 2026-12-12 | M0 | Live swap status | PENDING: no swap/zram active; restore zram before heavy jobs |
-| Pending | M0 | Verify `bootctl status`/`bootctl list` as root, then one-shot rollback to original Arch and return to ANVIL | NOT RUN |
+| 2026-12-12 | M0 | Verify `bootctl status`/`bootctl list` as root | PASS: persistent default ANVIL entry verified; rollback portion waived by user |
 | 2026-12-12 | M0 | Configure zram-generator | PASS: `/dev/zram0` active as 4 GiB swap, zstd compression, priority 100; `swapon --show`, `zramctl`, and `free -h` verified; no swap used at test time |
 | 2026-12-12 | M0 | Inspect systemd-boot after ANVIL first boot | PASS: current entry `anvil.conf`; persistent default still `arch.conf`; user explicitly waives rollback testing and requests ANVIL as permanent system |
-| Pending | M0 | Set persistent systemd-boot default to `anvil.conf` and verify | NOT RUN |
-| Pending | M0 | Restore interactive Zsh packages and verify `.zshrc` initialization | NOT RUN; desired packages: fzf, zoxide, starship, zsh-autosuggestions, zsh-syntax-highlighting, zsh-completions, bat |
-| Pending | M0 | One ordinary reboot using persistent ANVIL default | NOT RUN |
+| 2026-12-12 | M0 | Set persistent systemd-boot default to `anvil.conf` and verify | PASS: privileged `bootctl status` reports ANVIL as default |
+| 2026-12-12 | M0 | Restore interactive Zsh packages and verify `.zshrc` initialization | PASS: all required packages installed; autosuggestions, syntax highlighting and completion checks all return 1 |
+| 2026-12-12 | M0 | One ordinary reboot using persistent ANVIL default | PASS: host returned over SSH with current entry `anvil.conf` |
 | 2026-12-12 | M0 | Ordinary reboot after ANVIL first boot | PASS: host returned over SSH; current boot entry `anvil.conf`; root is `@anvil-headless`; kernel `7.3.8-arch1-1` |
 | 2026-12-12 | M0 | Post-reboot memory and zram | PASS: 493 MiB RAM used / 7.0 GiB available; `/dev/zram0` active, 4 GiB, zstd, priority 100, 0 used |
 | 2026-12-12 | M0 | Post-reboot service health | PASS: zero failed units; `sshd`, `NetworkManager`, `systemd-timesyncd` all active |
 | 2026-12-12 | M0 | Install interactive shell dependencies | PASS: `zsh`, `fzf`, `zoxide`, `starship`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, `zsh-completions`, `bat`, `eza`, `btop` all installed per `pacman -Q` |
 | 2026-12-12 | M0 | Attempt `bootctl get-default` | EXPECTED CLI MISMATCH: systemd-boot 262 does not implement `get-default`; use `bootctl status` or `bootctl list` to inspect default marker; `bootctl set-default anvil.conf` to set it |
-| Pending | M0 | Verify/set persistent boot default to `anvil.conf` and verify Zsh widgets/plugins | NOT RUN |
+| 2026-12-12 | M0 | Verify persistent boot default and Zsh widgets/plugins | PASS: default entry ANVIL; autosuggestions, syntax highlighting and completion all present |
 
 | 2026-12-12 | M0 | Verify persistent systemd-boot default | PASS: privileged `bootctl status` reports default entry title `ANVIL - Nimbus Headless Arch`, ID `anvil.conf` |
 | 2026-12-12 | M0 | Verify interactive Zsh initialization | PASS: `zsh -ic` reports `Autosuggestions: 1`, `Syntax highlighting: 1`, `Completion: 1` |
