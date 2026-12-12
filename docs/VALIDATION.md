@@ -24,6 +24,7 @@ Do not record sensitive host output here. Record only sanitized measurements and
 | 2026-12-12 | H0 | Invoke `pacstrap` on Nimbus | BLOCKED: shell returned `pacstrap: command not found`; no package installation started |
 | 2026-12-12 | H0 | Install host-side `arch-install-scripts` | PASS: `pacstrap`, `arch-chroot`, and `genfstab` resolved under `/usr/bin` |
 | 2026-12-12 | H0 | Minimal Arch package installation via `pacstrap -K` | PASS based on transcript: all 181 packages installed; both `linux` and `linux-lts` initramfs images generated successfully. Two mirror timeout messages were followed by package integrity checks passing; vconsole and locale warnings are configuration items, not fatal install errors |
-| Pending | H0 | Verify staged root package database and exact home/snapshots mountpoints | NOT RUN; multi-path `findmnt` invocation in transcript showed no visible output |
+| 2026-12-12 | H0 | Verify staged root package database | PASS: `base`, `linux`, `linux-lts`, `linux-firmware-intel`, `networkmanager`, `wpa_supplicant`, and `openssh` all present at expected versions |
+| 2026-12-12 | H0 | Verify exact staged root/home/snapshots mountpoints | PASS: `@anvil-headless` subvolid 261 at `/mnt/anvil`; `@home` subvolid 257 at `/mnt/anvil/home`; `@snapshots` subvolid 258 at `/mnt/anvil/.snapshots` |
 | Pending | H0 | New-root network/SSH configuration and boot artifact isolation | NOT RUN |
 | Pending | H0 | First boot, independent SSH verification and rollback test | NOT RUN |
