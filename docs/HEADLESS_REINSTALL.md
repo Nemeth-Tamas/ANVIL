@@ -269,3 +269,14 @@ The user identity is `notmikee`, UID/GID 1000, in `wheel`, with shell `/usr/bin/
 - Enabled `systemd-timesyncd.service`; it, `NetworkManager.service`, and `sshd.service` all report enabled.
 - Both kernels and their initramfs images already exist in staged `/boot`; ESP has not yet been modified.
 - Next: re-audit ESP/systemd-boot and artifact sizes, then copy both kernel variants and Intel microcode under ESP `/anvil/`; add separate ANVIL boot entries without changing existing Arch entries or persistent default. Add staged fstab mounts for ESP at `/efi` and bind `/efi/anvil` to `/boot`. Verify one-shot boot and physical recovery before any reboot.
+
+
+## Isolated EFI deployment completed (2026-12-12)
+
+- Re-audited the live ESP and systemd-boot 262.2. Existing persistent default is `arch.conf`; `arch.conf` and `arch-lts.conf` are present. One-shot entry selection is supported.
+- Confirmed AHCI, libata and sd_mod are built into both staged kernels; no storage-module injection or initramfs rebuild is required.
+- Copied `vmlinuz-linux`, `initramfs-linux.img`, `vmlinuz-linux-lts`, `initramfs-linux-lts.img`, and `intel-ucode.img` into ESP `/anvil/`; all five copies were compared byte-for-byte with staged sources.
+- Created `/loader/entries/anvil.conf` and `anvil-lts.conf`. `bootctl list` recognizes both entries and reports expected `/anvil/` artifact paths and `rootflags=subvol=@anvil-headless`.
+- Appended staged fstab entries mounting the ESP at `/efi` and bind-mounting `/efi/anvil` at `/boot`. Mounted both paths under `/mnt/anvil` and verified the expected kernel/initramfs files through the bind mount.
+- Verified hashes of existing `loader.conf`, `arch.conf`, and `arch-lts.conf` remained unchanged; persistent default remains `arch.conf`. ESP has 825 MiB available after staging.
+- Do not set the one-shot entry or reboot until the user confirms practical physical recovery access and explicitly approves the cutover. After approval, use `bootctl set-oneshot anvil.conf`; verify the persistent default remains `arch.conf` before reboot. Validate SSH/network and rollback after boot.
