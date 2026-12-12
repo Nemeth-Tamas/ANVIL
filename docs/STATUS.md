@@ -12,9 +12,9 @@ Updated: 2026-12-12
 - Account: `notmikee` UID/GID 1000, `wheel`, `render`, `video`; shared home reused unchanged. Password status was confirmed set.
 - SSH: existing RSA host identity preserved; Windows reported the same fingerprint previously known for Nimbus under its former address. Password auth yes, pubkey auth no, root login no, PAM yes, MaxAuthTries 20.
 - EFI: ANVIL standard/LTS kernels, initramfs images and Intel microcode staged under ESP `/anvil/`; entries `anvil.conf` and `anvil-lts.conf` recognized. Existing Arch entries and `loader.conf` hashes were unchanged before first boot; persistent default remained `arch.conf`. ANVIL one-shot boot succeeded.
-- **Pending live verification:** confirm `/efi` is the ESP and `/boot` is the bind mount of ESP `/anvil`; confirm current `bootctl status` default remains `arch.conf`.
+- EFI live mounts verified: `/efi` is the ESP; `/boot` is the bind mount of ESP `/anvil`. Mount masks `fmask=0077,dmask=0077` intentionally restrict ESP access to root. Unprivileged `bootctl status` therefore reports permission denied; rerun as `sudo bootctl status` to inspect loader default and one-shot state.
 - Resource note: first boot reports **no active swap/zram** (Swap 0). The old installation had about 3.8 GiB zram; configure a 4 GiB zram device (zstd, priority 100) before heavy Rescue/Forge jobs. Zram is compressed swap, not extra physical RAM.
-- Shell note: shared `~/.zshrc` references `fzf`, `zoxide`, `starship`, `zsh-autosuggestions`, and `zsh-syntax-highlighting`, none installed in the minimal root; login warnings are cosmetic, not boot/service failures. Decide whether to install these small CLI dependencies or guard their initialization.
+- Shell note: shared `~/.zshrc` references `fzf`, `zoxide`, `starship`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, and `bat` (the `cat` alias target), none installed in the minimal root; login warnings are cosmetic, not boot/service failures. Decide whether to install these small CLI dependencies or guard their initialization.
 - Sensitive values (Wi-Fi credentials, IP/MAC, disk UUID inventory, SSH private keys) must never enter Git.
 
 ## Next actions
