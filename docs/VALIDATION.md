@@ -29,3 +29,5 @@ Do not record sensitive host output here. Record only sanitized measurements and
 | Pending | H0 | New-root network/SSH configuration and boot artifact isolation | NOT RUN |
 | Pending | H0 | First boot, independent SSH verification and rollback test | NOT RUN |
 | 2026-12-12 | H0 | Review generated fstab preview | PASS: correct root, shared home and snapshots subvolumes; ESP intentionally absent |
+| 2026-12-12 | H0 | Write staged `/etc/fstab` | PASS: root, shared home and snapshots entries written; ESP intentionally absent |
+| 2026-12-12 | H0 | Configure staged timezone, locale and hostname | PASS: `Europe/Budapest`, `en_US.UTF-8` generated, hostname `nimbus` |
