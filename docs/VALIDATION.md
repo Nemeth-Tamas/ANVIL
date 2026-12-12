@@ -62,3 +62,10 @@ Do not record sensitive host output here. Record only sanitized measurements and
 | 2026-12-12 | H0 | Add isolated ESP mount layout to staged fstab | PASS: ESP mounted at `/efi`, `/efi/anvil` bind-mounted at `/boot`; both mounts exercised and expected artifacts visible |
 | 2026-12-12 | H0 | Verify old boot configuration unchanged | PASS: hashes of `loader.conf`, `arch.conf`, and `arch-lts.conf` unchanged; persistent default remains `arch.conf` |
 | Pending | H0 | First boot via one-shot entry, independent SSH verification and rollback | BLOCKED pending user confirmation of physical recovery access and explicit reboot approval |
+| 2026-12-12 | H0 | First ANVIL boot | PASS: system reports Arch Linux, hostname `nimbus`, kernel `7.3.8-arch1-1`; `/` is Btrfs subvolume `@anvil-headless` |
+| 2026-12-12 | H0 | Independent SSH after first boot | PASS: fresh Windows SSH login to Nimbus DHCP reservation succeeded with password authentication; preserved RSA fingerprint matched the known host identity under the previous address; `sshd` active/listening on port 22 |
+| 2026-12-12 | H0 | First-boot system health | PASS: `systemctl --failed` returned zero loaded failed units; first-boot memory report approximately 496 MiB used and 7.0 GiB available |
+| 2026-12-12 | H0 | First-boot swap status | NEEDS CONFIGURATION: `free -h` reports Swap 0; old installation had 3.8 GiB zram. Configure and verify zram before heavy workloads |
+| 2026-12-12 | H0 | Shared zsh startup compatibility | COSMETIC: shared `.zshrc` references `fzf`, `zoxide`, `starship`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, absent from minimal root; login still succeeds. Resolve dependencies or guard optional init |
+| Pending | M0 | Verify live `/efi` and `/boot` mounts, DNS, NTP, and current persistent systemd-boot default | NOT RUN |
+| Pending | M0 | Boot old Arch via one-shot entry and return to ANVIL | NOT RUN |
