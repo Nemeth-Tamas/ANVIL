@@ -4,8 +4,8 @@ Work one milestone at a time. A milestone passes only after its acceptance evide
 
 | ID | State | Deliverable / acceptance gate |
 |---|---|---|
-| M0 | Active — post-first-boot validation | ANVIL first boot and independent Windows SSH login PASS; correct Btrfs root and no failed units. Verify live EFI mounts, DNS/time, zram, then demonstrate rollback to old Arch. |
-| H0 | First boot PASS; acceptance pending | Minimal headless Arch booted on standard kernel; SSH independently verified; root is `@anvil-headless`; no failed units; about 496 MiB idle RAM used. Finish mount/DNS/clock/zram checks and rollback test. No GUI/monitor/USB. |
+| M0 | Active — recovery validation | First boot, independent SSH, correct root/home/ESP/boot mounts, Wi-Fi/DNS, NTP and zero failed units PASS. Restore zram and demonstrate rollback to old Arch. |
+| H0 | First boot and live mounts PASS; acceptance pending | Minimal headless Arch booted on standard kernel; SSH independently verified; root/home and isolated EFI mounts correct; Wi-Fi/DNS and NTP healthy; zero failed units. Restore zram and demonstrate rollback. No GUI/monitor/USB. |
 | M1 | Planned | Minimal Rust service, health endpoint, authenticated access boundary, SQLite migrations, static UI shell; smoke tests and reproducible build. |
 | M2 | Planned | Shared exclusive job runner, bounded workspaces, hard resource limits, cancellation, restart reconciliation; concurrent claim, memory pressure and disk rejection tests. |
 | M3 | Planned | Rescue streamed upload, hash, format identification, metadata, bounded hex/text inspection; synthetic fixtures and safe download/delete. |
