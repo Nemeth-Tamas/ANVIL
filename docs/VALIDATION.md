@@ -28,3 +28,4 @@ Do not record sensitive host output here. Record only sanitized measurements and
 | 2026-12-12 | H0 | Verify exact staged root/home/snapshots mountpoints | PASS: `@anvil-headless` subvolid 261 at `/mnt/anvil`; `@home` subvolid 257 at `/mnt/anvil/home`; `@snapshots` subvolid 258 at `/mnt/anvil/.snapshots` |
 | Pending | H0 | New-root network/SSH configuration and boot artifact isolation | NOT RUN |
 | Pending | H0 | First boot, independent SSH verification and rollback test | NOT RUN |
+| 2026-12-12 | H0 | Review generated fstab preview | PASS: correct root, shared home and snapshots subvolumes; ESP intentionally absent |
