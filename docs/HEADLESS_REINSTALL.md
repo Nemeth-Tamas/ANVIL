@@ -290,3 +290,15 @@ The user identity is `notmikee`, UID/GID 1000, in `wheel`, with shell `/usr/bin/
 - First-boot swap report is zero. The old installation had 3.8 GiB zram; add a modest zram configuration before heavy Rescue/Forge workloads.
 - Shared `/home/notmikee/.zshrc` attempts to invoke `fzf`, `zoxide`, `starship`, and source zsh autosuggestions/syntax-highlighting files. Those packages are not installed in the minimal root, producing harmless interactive-shell warnings. Decide to install the referenced packages or make the config conditional; do not overwrite shared dotfiles blindly.
 - Still verify live `/efi` and `/boot` mount sources, DNS, NTP synchronization, and persistent systemd-boot default. Then test a one-shot boot to the preserved old `arch.conf` root and return to ANVIL. User confirms physical power-button access.
+
+
+## Live post-boot verification (2026-12-12)
+
+- Verified `multi-user.target`, root `@anvil-headless`, shared `@home`, ESP at `/efi`, and isolated ESP subdirectory `/anvil` bind-mounted at `/boot`.
+- Mount options include `fmask=0077,dmask=0077`; this intentionally restricts ESP access to root. The unprivileged `bootctl status` permission errors are expected under these masks. Use `sudo bootctl status` and `sudo bootctl list`; do not relax ESP permissions.
+- NetworkManager reports Wi-Fi connected to `Nemeth_home_5G` and DHCP-provided DNS servers. Addresses are omitted from this repository.
+- `timedatectl` reports Europe/Budapest, NTP active and system clock synchronized.
+- `systemctl --failed` reports zero loaded failed units.
+- `cat /etc/resolv.conf` was intercepted by the shared zsh alias and attempted to execute missing `bat`. Use `/usr/bin/cat /etc/resolv.conf` or install the `bat` package alongside the other shared shell dependencies.
+- No active swap is configured. Restore a 4 GiB zram swap device with zstd and priority 100 before heavy jobs.
+- Next: inspect bootloader state as root, configure zram and shell dependencies, then demonstrate one-shot rollback to the preserved old Arch entry and return to ANVIL.
