@@ -10,9 +10,9 @@ Turn Nimbus into a genuinely headless Arch appliance without attaching a monitor
 
 - Host: Arch Linux, Intel i7-11700, 8 cores / 16 threads, 8 GB RAM; about 6.4 GiB available at inspection; 3.8 GiB zram swap.
 - One 111.8 GiB SSD. Partition 1: 1 GiB FAT32 ESP mounted at `/boot`, about 923 MiB free. Partition 2: 110.8 GiB Btrfs, about 99.9 GiB free.
-- Current root mount: Btrfs subvolume `@`; `@home` is separately mounted. The unprivileged subvolume listing failed with permission denied; other subvolumes/snapshot layout are **not yet verified**.
+- Verified Btrfs subvolumes: `@` (root), `@home`, `@snapshots`, plus `var/lib/portables` and `var/lib/machines` nested under `@`. No child snapshot subvolumes appeared in the listing.
 - UEFI boot, systemd-boot 262.2, current entry `arch.conf`, Secure Boot disabled. Boot counting and one-shot entry support are available. `efibootmgr` is absent, but `bootctl` can inspect systemd-boot state.
-- Network path is currently Wi-Fi (`wlo1`) with DHCP; wired `eno2` reports no carrier. SSH works and `sshd` plus NetworkManager are enabled. The exact NetworkManager profile scope/autoconnect and secret availability are not yet verified.
+- Network path is currently Wi-Fi (`wlo1`) with DHCP; wired `eno2` reports no carrier. SSH works and `sshd` plus NetworkManager are enabled. The active `Nemeth_home_5G` profile has autoconnect enabled and unrestricted connection permissions (`--`). Its file is in `/etc/NetworkManager/system-connections`, owned by root with mode `600`, confirming a system-level profile. Its secret was not displayed. Driver/firmware availability in the new root remains to be verified.
 - Current OS boots to `graphical.target` with SDDM; the package database contains about 1,031 packages including the KDE/Wayland/Xorg/audio stack.
 - Inventory was read-only. No host files, services, packages, network, boot entries or partitions were changed.
 
@@ -20,8 +20,8 @@ Turn Nimbus into a genuinely headless Arch appliance without attaching a monitor
 
 If privileged inspection confirms the layout and available space, create a new Btrfs subvolume (candidate: `@anvil-headless`) while the existing OS remains running. Keep `@`, `@home`, all snapshots and the current boot entry intact.
 
-1. Complete M0 read-only inspection: full Btrfs subvolume list, `/etc/fstab`, `/boot/loader/loader.conf`, current entry files, kernel/initramfs paths, mount options and free-space accounting.
-2. Establish the network recovery path. Current SSH uses Wi-Fi, not Ethernet. Verify the active Wi-Fi connection is a **system-level NetworkManager profile** with autoconnect enabled and that its credentials are stored in a root-readable system connection file (do not display or share secrets). If it is user/keyring-only, safely create/convert a system profile while preserving the current working connection, or connect Ethernet and test it before cutover. Prefer a DHCP reservation for the Wi-Fi MAC so the management address remains stable.
+1. Btrfs subvolumes, `/etc/fstab`, `/boot/loader/loader.conf`, and current entry files have been inspected. Next inspect installed kernel/firmware packages, actual Wi-Fi driver/chipset, current kernel/initramfs artifacts, SSH settings, and user identity/groups.
+2. The system-level NetworkManager Wi-Fi profile is verified: autoconnect enabled, unrestricted permissions, root-owned mode-600 file. Copy it into the new root with root ownership and mode 600 without printing its secret. Verify the Wi-Fi chipset/driver and install its required firmware in the new root. Arrange a DHCP reservation for Nimbus's Wi-Fi MAC (or otherwise guarantee a known management address) before cutover.
 3. Verify SSH from a second device and confirm the exact login method. Keep the existing SSH host keys and authorized access available to the new root through a secure local copy; never put secrets in Git or chat.
 4. Back up the current boot entries, loader configuration, fstab, NetworkManager profile (securely), SSH host keys and authorized access locally. Confirm the old root can still boot.
 5. Create `@anvil-headless`; do not rename, overwrite, or delete existing subvolumes.
@@ -35,7 +35,7 @@ If privileged inspection confirms the layout and available space, create a new B
 
 ## Why this is preferred
 
-The existing disk has substantial reported free space, and the ESP has room for a second kernel/initramfs. A second Btrfs root can potentially be built without overwriting the running installation and can preserve the old root as rollback. This remains conditional on privileged subvolume/fstab inspection, Wi-Fi profile availability, and a real recovery route. The user mentioned a possible spare 240 GB SSD, but its existence and health are unverified and it is not required for this plan.
+The existing disk has substantial reported free space, and the ESP has room for a second kernel/initramfs. A second Btrfs root can potentially be built without overwriting the running installation and can preserve the old root as rollback. The Btrfs layout and system-level Wi-Fi profile are now verified. Remaining conditions are driver/firmware verification, SSH identity/access setup, stable addressing, and a real recovery route. The user mentioned a possible spare 240 GB SSD, but its existence and health are unverified and it is not required for this plan.
 
 ## Stop conditions
 
@@ -94,3 +94,35 @@ sudo find /etc/NetworkManager/system-connections -maxdepth 1 -type f -printf '%f
 ```
 
 If `WIFI_CONN` is empty, stop and report that rather than running the final `nmcli` command with an empty name. Review the output and redact SSIDs/profile names if desired. Do not run `pacstrap`, create subvolumes, edit boot files, uninstall packages or reboot yet.
+
+## Remaining read-only checks
+
+Run these commands and share the output. They do not change configuration and do not display Wi-Fi secrets.
+
+```bash
+echo '=== WIFI CHIPSET AND DRIVER ==='
+lspci -nnk | grep -A4 -Ei 'network controller|wireless|ethernet controller'
+readlink -f /sys/class/net/wlo1/device/driver
+ethtool -i wlo1 2>/dev/null || true
+
+echo '=== KERNEL / FIRMWARE PACKAGES ==='
+pacman -Q | grep -E '^(linux|linux-lts|linux-firmware|intel-ucode|networkmanager|openssh|sudo)( |-)'
+
+echo '=== BOOT ARTIFACTS ==='
+ls -lh /boot/vmlinuz-* /boot/initramfs-*.img
+bootctl list --no-pager
+
+echo '=== SSH EFFECTIVE SETTINGS ==='
+sudo sshd -T | grep -E '^(port|listenaddress|passwordauthentication|pubkeyauthentication|permitrootlogin|authorizedkeysfile|maxauthtries) '
+
+echo '=== USER IDENTITY AND GROUPS ==='
+id notmikee
+getent passwd notmikee
+getent group wheel
+
+echo '=== NETWORKMANAGER SERVICE ==='
+systemctl is-enabled NetworkManager
+systemctl is-active NetworkManager
+```
+
+Do not paste `/etc/shadow`, private keys, Wi-Fi profile contents, or any secret. Also confirm whether `192.168.1.43` is reserved for Nimbus's Wi-Fi MAC in the router's DHCP configuration. Do not change router configuration as part of this inspection.
