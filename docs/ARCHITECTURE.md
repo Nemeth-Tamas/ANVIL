@@ -22,7 +22,7 @@ Authenticated web/API service
 
 Headless Arch Linux, Rust/Axum API and worker, SQLite, React/TypeScript static UI, server-sent events for job progress, systemd and cgroup v2 for resource enforcement. One service process while idle; expensive helpers are started on demand. No desktop environment, display manager, remote desktop, permanent VM, Kubernetes, external processing, or external storage dependency.
 
-The current Arch installation is a staging environment, not a reason to preserve its desktop configuration. See [`HEADLESS_REINSTALL.md`](HEADLESS_REINSTALL.md) for the provisional staged migration design. Do not perform the cutover until M0 acceptance is met.
+The headless Arch cutover has completed: ANVIL booted from the isolated Btrfs root and independent SSH, live mount layout, Wi-Fi/DNS, NTP and zero failed units were verified. The user waives an old-root rollback test. See [`HEADLESS_REINSTALL.md`](HEADLESS_REINSTALL.md) for the migration record; M0 closeout is now persistent boot-default selection, Zsh restoration and one normal reboot.
 
 ## Resource contract
 
