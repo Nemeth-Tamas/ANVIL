@@ -200,8 +200,7 @@ async fn login(State(state): State<AuthState>, Json(body): Json<LoginRequest>) -
 
 async fn logout(State(state): State<AuthState>) -> Response {
     let secure = if state.cookie_secure { "; Secure" } else { "" };
-    let cookie =
-        format!("{COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0{secure}");
+    let cookie = format!("{COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0{secure}");
 
     let mut response = StatusCode::NO_CONTENT.into_response();
     response.headers_mut().insert(
@@ -219,13 +218,9 @@ async fn session() -> Json<SessionResponse> {
     })
 }
 
-async fn require_auth(
-    State(state): State<AuthState>,
-    request: Request,
-    next: Next,
-) -> Response {
-    let authorized = session_cookie(request.headers())
-        .is_some_and(|token| state.verify_session(&token));
+async fn require_auth(State(state): State<AuthState>, request: Request, next: Next) -> Response {
+    let authorized =
+        session_cookie(request.headers()).is_some_and(|token| state.verify_session(&token));
 
     if authorized {
         next.run(request).await
@@ -242,10 +237,7 @@ pub fn router(state: AuthState) -> Router {
 
     let protected_routes = Router::new()
         .route("/session", get(session))
-        .route_layer(middleware::from_fn_with_state(
-            state.clone(),
-            require_auth,
-        ))
+        .route_layer(middleware::from_fn_with_state(state.clone(), require_auth))
         .with_state(state);
 
     public_routes.merge(protected_routes)

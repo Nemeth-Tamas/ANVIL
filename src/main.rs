@@ -1,8 +1,8 @@
 use std::env;
 
+use anvil::{app, config::Settings, db};
 use anyhow::{Context, Result, bail};
 use argon2::{Argon2, PasswordHasher, password_hash::SaltString};
-use anvil::{app, config::Settings, db};
 use rand::rngs::OsRng;
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;

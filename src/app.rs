@@ -30,7 +30,10 @@ async fn security_headers(request: axum::extract::Request, next: Next) -> Respon
     let mut response = next.run(request).await;
     let headers = response.headers_mut();
 
-    headers.insert("x-content-type-options", HeaderValue::from_static("nosniff"));
+    headers.insert(
+        "x-content-type-options",
+        HeaderValue::from_static("nosniff"),
+    );
     headers.insert("x-frame-options", HeaderValue::from_static("DENY"));
     headers.insert("referrer-policy", HeaderValue::from_static("no-referrer"));
     headers.insert("cache-control", HeaderValue::from_static("no-store"));
@@ -120,9 +123,7 @@ mod tests {
                     .method("POST")
                     .uri("/api/login")
                     .header(header::CONTENT_TYPE, "application/json")
-                    .body(Body::from(
-                        r#"{"password":"correct horse battery staple"}"#,
-                    ))
+                    .body(Body::from(r#"{"password":"correct horse battery staple"}"#))
                     .expect("login request"),
             )
             .await

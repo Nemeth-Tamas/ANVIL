@@ -7,10 +7,7 @@ use std::{
 use anyhow::{Context, Result, bail};
 use rusqlite::Connection;
 
-const MIGRATIONS: &[(i64, &str)] = &[(
-    1,
-    include_str!("../migrations/0001_initial.sql"),
-)];
+const MIGRATIONS: &[(i64, &str)] = &[(1, include_str!("../migrations/0001_initial.sql"))];
 
 pub fn initialize(data_dir: &Path) -> Result<PathBuf> {
     fs::create_dir_all(data_dir)
@@ -75,8 +72,7 @@ mod tests {
         let database_path = initialize(directory.path())?;
 
         let connection = Connection::open(&database_path)?;
-        let version: i64 =
-            connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
+        let version: i64 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
         let instance_name: String = connection.query_row(
             "SELECT value FROM app_metadata WHERE key = 'instance_name'",
             [],
@@ -89,8 +85,7 @@ mod tests {
 
         initialize(directory.path())?;
         let connection = Connection::open(&database_path)?;
-        let version: i64 =
-            connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
+        let version: i64 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
         assert_eq!(version, 1);
 
         Ok(())
