@@ -16,7 +16,7 @@ Updated: 2026-12-12
 
 ## Next action
 
-Next: preview `genfstab -U /mnt/anvil` and inspect the staged root's `/boot` contents and existing fstab state. Once reviewed, write the generated fstab. Then configure timezone, locale, hostname, user/password, NetworkManager Wi-Fi profile and SSH access. Keep the ESP unmounted until the dedicated boot-artifact layout is prepared.
+Next: preview `genfstab -U /mnt/anvil` and inspect the staged root's `/boot` contents and existing fstab state. Once reviewed, write the generated fstab. The generated fstab preview is verified: it contains exactly the new root (`@anvil-headless`), shared `/home` (`@home`) and `/.snapshots` (`@snapshots`); no ESP entry is present. Next write this fstab and configure timezone (`Europe/Budapest`), English locale, hostname, then inspect/create the user and SSH access. Keep the ESP unmounted until the dedicated boot-artifact layout is prepared.
 
 ## Acceptance pending
 
