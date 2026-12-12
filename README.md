@@ -66,7 +66,7 @@ The supplied unit binds to `0.0.0.0:8080` for direct IPv4 access from the truste
 
 **Direct-LAN mode uses plain HTTP and sets the session cookie's Secure attribute to false.** Passwords and session cookies are not encrypted in transit. Use it only on a trusted private network; do not use public/untrusted Wi-Fi and do not configure router port forwarding. Access it at `http://<Nimbus-LAN-IPv4>:8080`. The listener is IPv4-only. A future TLS reverse proxy can restore Secure cookies and encrypted transport.
 
-The `just buildinstall` recipe performs the Nimbus build and installation/update flow. It stores the Argon2id password hash and random session key in root-owned `/etc/anvil/anvil.env` (mode 0600), and does not rotate them on subsequent runs. The SQLite database remains under `/var/lib/anvil`.
+The `just buildinstall` recipe performs the Nimbus build and installation/update flow. On the first installation only, it prompts for the operator password and stores its Argon2id hash plus a random session key in root-owned `/etc/anvil/anvil.env` (mode 0600). Subsequent runs detect that file with a privileged existence check and preserve both values without prompting or rotating them. The SQLite database remains under `/var/lib/anvil`.
 
 ## Non-negotiables
 

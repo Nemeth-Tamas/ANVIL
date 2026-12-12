@@ -66,8 +66,10 @@ buildinstall:
     sudo install -o root -g root -m 0644 deploy/anvil.service /etc/systemd/system/anvil.service
 
     echo "==> Checking operator credentials"
-    if [[ ! -e /etc/anvil/anvil.env ]]; then
-      echo "First installation: create the ANVIL operator password."
+    # /etc/anvil is intentionally root-only (0700), so test its contents via sudo.
+    # An unprivileged [[ -e ... ]] incorrectly reports "missing" when it cannot traverse the directory.
+    if ! sudo test -e /etc/anvil/anvil.env; then
+      echo "First installation only: create the ANVIL operator password."
       password_hash="$(sudo /opt/anvil/bin/anvil hash-password)"
       session_key="$(openssl rand -hex 32)"
       {
@@ -76,11 +78,15 @@ buildinstall:
       } | sudo sh -c 'umask 077; cat > /etc/anvil/anvil.env'
       unset password_hash session_key
     else
-      if ! sudo grep -Fq 'ANVIL_PASSWORD_HASH=' /etc/anvil/anvil.env || ! sudo grep -Fq 'argon2id' /etc/anvil/anvil.env ||
-         ! sudo grep -Eq '^ANVIL_SESSION_KEY_HEX=[[:xdigit:]]{64}$' /etc/anvil/anvil.env; then
-        echo "/etc/anvil/anvil.env exists but does not contain valid ANVIL credentials; refusing to overwrite it." >&2
-        exit 1
-      fi
+      echo "Existing operator credentials found; preserving them (no password prompt)."
+    fi
+
+    if ! sudo test -s /etc/anvil/anvil.env ||
+       ! sudo grep -Fq 'ANVIL_PASSWORD_HASH=' /etc/anvil/anvil.env ||
+       ! sudo grep -Fq 'argon2id' /etc/anvil/anvil.env ||
+       ! sudo grep -Eq '^ANVIL_SESSION_KEY_HEX=[[:xdigit:]]{64}$' /etc/anvil/anvil.env; then
+      echo "/etc/anvil/anvil.env is missing or invalid; refusing to overwrite existing credentials." >&2
+      exit 1
     fi
 
     sudo chown root:root /etc/anvil/anvil.env
@@ -92,8 +98,24 @@ buildinstall:
     sudo systemctl restart anvil.service
 
     echo "==> Checking application health"
-    curl --fail --silent --show-error http://127.0.0.1:8080/health
-    echo
+    health_response=""
+    for attempt in {1..15}; do
+      if health_response="$(curl --fail --silent --connect-timeout 1 --max-time 2 http://127.0.0.1:8080/health 2>/dev/null)"; then
+        break
+      fi
+      if ! sudo systemctl is-active --quiet anvil.service; then
+        break
+      fi
+      sleep 1
+    done
+
+    if [[ -z "${health_response}" ]]; then
+      echo "ANVIL did not become healthy. Service status and recent logs follow:" >&2
+      sudo systemctl --no-pager --full status anvil.service || true
+      sudo journalctl -u anvil.service -n 80 --no-pager || true
+      exit 1
+    fi
+    printf '%s\n' "${health_response}"
 
     echo
     echo "ANVIL is installed and running."
