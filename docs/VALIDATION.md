@@ -38,3 +38,5 @@ Do not record sensitive host output here. Record only sanitized measurements and
 | 2026-12-12 | H0 | Configure staged sudo | PASS: `%wheel ALL=(ALL:ALL) ALL`; `visudo -cf` validated main file and drop-in |
 | 2026-12-12 | H0 | Preserve SSH RSA host identity | PASS: existing RSA private/public host key copied locally with 0600/0644 permissions; fingerprints matched |
 | 2026-12-12 | H0 | Inspect staged sshd Include configuration | PARTIAL: main config includes `/etc/ssh/sshd_config.d/*.conf`; one drop-in contains `UsePAM yes`; exact filename/content and effective staged settings still need inspection |
+| 2026-12-12 | H0 | Inspect staged sshd main config and drop-ins | PARTIAL: main config includes `/etc/ssh/sshd_config.d/*.conf`; `99-archlinux.conf` contains `KbdInteractiveAuthentication no`, `UsePAM yes`, `PrintMotd no`; shell glob also displayed `20-systemd-userdb.conf`, omitted by `find -type f` (likely symlink; target not yet confirmed) |
+| 2026-12-12 | H0 | Staged `sshd -T` filtered inspection | INCONCLUSIVE: no matching output captured; unfiltered stdout/stderr and exit status required before configuration changes |
