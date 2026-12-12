@@ -2,7 +2,7 @@
 
 Updated: 2026-12-12
 
-- Active milestone: **M0 — Nimbus baseline and headless recovery plan**.
+- Active milestone: **H0 — staged headless Arch installation** (M0 inventory substantially complete; final boot/SSH checks and recovery gate remain open).
 - Repository: `Nemeth-Tamas/ANVIL`, default branch `master`. Agent instructions and handover docs are in place; no application code or services yet.
 - Bootstrap CI passed on the initial repository seed. Later documentation-only changes are subject to their own CI runs.
 - **Live M0 inventory received.** Nimbus is Arch Linux on an Intel i7-11700 (8 cores / 16 threads), 8 GB RAM, 3.8 GiB zram swap, one 111.8 GiB SSD. Current memory available at inspection: about 6.4 GiB.
@@ -12,12 +12,12 @@ Updated: 2026-12-12
 - Services: `sshd` and NetworkManager are active/enabled. Current system still boots to `graphical.target`; SDDM is active. The inventory found a large desktop stack (about 1,031 installed packages), confirming that a clean root is preferable to package-by-package removal.
 - Target: a genuinely headless Arch base. Do not remove the current GUI or alter boot/network configuration yet.
 - Provisional strategy: stage a minimal root in a new Btrfs subvolume, reuse the existing `@home` and `@snapshots` mounts, securely copy the system Wi-Fi profile and SSH access, and stage a separate kernel/initramfs and systemd-boot entry. Keep `arch.conf` as default and use a one-shot test boot only after network and rollback checks. AX201/iwlwifi and Intel firmware are identified, and the DHCP reservation is user-confirmed. Boot artifact listing and effective SSH settings still need a corrected privileged inspection: the prior zsh glob did not expand because `/boot` is root-only, and the filtered `sshd -T` command returned no lines.
-- No host configuration has been changed. The inventory script was read-only.
+- Host staging change: created and mounted the empty Btrfs subvolume `@anvil-headless` at `/mnt/anvil`; verified subvolume ID 261 and approximately 100 GiB free. No packages installed, no ESP/boot files changed, and no reboot performed.
 
 ## Next action
 
-Run the corrected read-only checks in `docs/HEADLESS_REINSTALL.md` for `/boot` artifacts, `bootctl list`, effective SSH configuration, and the installed Wi-Fi supplicant. Do not run `pacstrap`, create subvolumes, edit boot files, uninstall packages, or reboot yet.
+Next: mount the existing `@home` and `@snapshots` subvolumes into the staged root, then install the minimal package set with `pacstrap` while leaving the ESP unmounted. Keep all kernel artifacts inside the new Btrfs root initially; do not overwrite existing ESP files.
 
 ## Acceptance pending
 
-M0 requires final confirmation of boot artifacts, SSH effective settings, wireless supplicant, and a credible rollback path. Btrfs layout, fstab, systemd-boot entries, ESP free space, and the system-level Wi-Fi profile have now been inspected. H0 remains blocked until the remaining checks are complete.
+M0 evidence: Btrfs layout, fstab, systemd-boot entries, ESP capacity, system-level Wi-Fi profile, Intel AX201/iwlwifi firmware and DHCP reservation verified. Still pending: corrected boot artifact and SSH effective-settings inspection, installed supplicant check, and explicit physical/automatic recovery plan before any reboot.
