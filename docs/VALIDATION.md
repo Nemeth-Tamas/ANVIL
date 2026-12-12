@@ -18,3 +18,8 @@
 | Pending | H0 | Staged headless root build, boot, SSH, reboot, and rollback tests on Nimbus | NOT RUN |
 
 Do not record sensitive host output here. Record only sanitized measurements and concise test results. Never commit network credentials, MAC addresses, IP configuration, UUIDs/PARTUUIDs, SSH keys, or machine-specific reports.
+
+| 2026-12-12 | H0 | Create staged Btrfs subvolume | PASS: created `@anvil-headless` (subvolume ID 261), mounted at `/mnt/anvil`; existing roots and ESP untouched |
+| Pending | H0 | Minimal Arch package installation via pacstrap | NOT RUN |
+| Pending | H0 | New-root network/SSH configuration and boot artifact isolation | NOT RUN |
+| Pending | H0 | First boot, independent SSH verification and rollback test | NOT RUN |
