@@ -55,3 +55,10 @@ Do not record sensitive host output here. Record only sanitized measurements and
 | 2026-12-12 | H0 | Enable staged time synchronization | PASS: `systemd-timesyncd.service` enabled |
 | 2026-12-12 | H0 | Verify staged base services | PASS: `NetworkManager`, `sshd`, and `systemd-timesyncd` all report enabled |
 | 2026-12-12 | H0 | Correct initial Btrfs module assumption | PASS: initial `lsinitcpio` search only looked for a module file; follow-up `modules.builtin` confirms Btrfs is built into both kernels, so no change to `MODULES` or initramfs needed |
+| 2026-12-12 | H0 | Verify SATA driver availability in both staged kernels | PASS: AHCI, libata and sd_mod are built into both `6.18.67-1-lts` and `7.3.8-arch1-1` |
+| 2026-12-12 | H0 | Audit live systemd-boot and existing ESP entries | PASS: systemd-boot 262.2; existing default `arch.conf`; standard and LTS legacy entries present; one-shot selection supported |
+| 2026-12-12 | H0 | Stage isolated ANVIL EFI artifacts | PASS: standard/LTS kernels, both initramfs images and Intel microcode copied to ESP `/anvil/`; each copy byte-compared with staged source |
+| 2026-12-12 | H0 | Create ANVIL boot entries | PASS: `anvil.conf` and `anvil-lts.conf` created; `bootctl list` recognizes both and shows expected kernel/initrd paths and Btrfs root subvolume options |
+| 2026-12-12 | H0 | Add isolated ESP mount layout to staged fstab | PASS: ESP mounted at `/efi`, `/efi/anvil` bind-mounted at `/boot`; both mounts exercised and expected artifacts visible |
+| 2026-12-12 | H0 | Verify old boot configuration unchanged | PASS: hashes of `loader.conf`, `arch.conf`, and `arch-lts.conf` unchanged; persistent default remains `arch.conf` |
+| Pending | H0 | First boot via one-shot entry, independent SSH verification and rollback | BLOCKED pending user confirmation of physical recovery access and explicit reboot approval |
