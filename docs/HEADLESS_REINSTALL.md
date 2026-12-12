@@ -302,3 +302,10 @@ The user identity is `notmikee`, UID/GID 1000, in `wheel`, with shell `/usr/bin/
 - `cat /etc/resolv.conf` was intercepted by the shared zsh alias and attempted to execute missing `bat`. Use `/usr/bin/cat /etc/resolv.conf` or install the `bat` package alongside the other shared shell dependencies.
 - No active swap is configured. Restore a 4 GiB zram swap device with zstd and priority 100 before heavy jobs.
 - Next: inspect bootloader state as root, configure zram and shell dependencies, then demonstrate one-shot rollback to the preserved old Arch entry and return to ANVIL.
+
+
+## Resource and user-preference closeout (2026-12-12)
+
+- User explicitly waives the old-Arch rollback test and wants ANVIL to be the permanent Nimbus OS. Last observed bootloader state: current entry `anvil.conf`, persistent default still `arch.conf`. Set persistent default to `anvil.conf`; verify and perform one ordinary reboot before any deletion of the old `@` subvolume or legacy EFI entries.
+- Restored compressed swap: `zram-generator` config `/etc/systemd/zram-generator.conf` sets 4096 MiB, zstd, priority 100. Verified active `/dev/zram0`, 4 GiB, 0 used, priority 100.
+- Preserve the shared Zsh setup. Install `fzf`, `zoxide`, `starship`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, `zsh-completions`, and `bat` (the existing `cat` alias target); inspect the current `.zshrc` for `fpath`/ `compinit` and plugin ordering rather than replacing it.
