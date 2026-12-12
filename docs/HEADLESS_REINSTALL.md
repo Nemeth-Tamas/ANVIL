@@ -232,3 +232,12 @@ The user identity is `notmikee`, UID/GID 1000, in `wheel`, with shell `/usr/bin/
 - The shell glob also displayed `20-systemd-userdb.conf`, containing `AuthorizedKeysCommand /usr/bin/userdbctl ssh-authorized-keys %u` and its root command user. It was omitted from `find -type f`; likely a symlink, but confirm with `ls -la` and `readlink -f`.
 - The filtered `arch-chroot ... sshd -T | grep ...` produced no matching output. This is not a pass. Run `sshd -t` and unfiltered `sshd -T -f /etc/ssh/sshd_config` inside the staged root, capturing stderr and exit status. Do not mask errors with grep.
 - Once parsing succeeds, add `00-anvil.conf` so its values are read before Arch's `99-archlinux.conf`: port 22, explicit RSA HostKey, root login disabled, MaxAuthTries 20, password authentication enabled, public-key authentication disabled, keyboard-interactive disabled, PAM enabled.
+
+
+## Staged SSH parser baseline validated (2026-12-12)
+
+- Confirmed `20-systemd-userdb.conf` is a symlink to `/usr/lib/systemd/sshd_config.d/20-systemd-userdb.conf`; it enables the systemd user database authorized-key command. Retain the package-provided symlink.
+- Staged `sshd -t -f /etc/ssh/sshd_config` and `sshd -T -f /etc/ssh/sshd_config` both exited 0 with no stderr.
+- Current staged effective baseline: port 22, MaxAuthTries 6, PermitRootLogin prohibit-password, PubkeyAuthentication yes, PasswordAuthentication yes, KbdInteractiveAuthentication no, UsePAM yes. It also lists default host key paths for RSA, ECDSA, Ed25519 and MLDSA+Ed25519; only the RSA private/public pair has been copied so far.
+- The previous grep produced no output because the `sshd -T` output in this environment has capitalized directive names. Use `grep -iE` or inspect with `awk tolower($1)`.
+- Next create `00-anvil.conf` (lexically before the package drop-ins) to set port 22, RSA HostKey only, `PermitRootLogin no`, `MaxAuthTries 20`, `PasswordAuthentication yes`, `PubkeyAuthentication no`, `KbdInteractiveAuthentication no`, and `UsePAM yes`; then re-run syntax/effective validation.
