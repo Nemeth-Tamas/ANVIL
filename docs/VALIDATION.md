@@ -107,3 +107,6 @@ Do not record sensitive host output here. Record only sanitized measurements and
 
 | 2026-12-12 | M1 / M11 | First Nimbus application installation | PASS: user supplied screenshot showing ANVIL 0.1.0 authenticated in the browser through the original localhost SSH tunnel. This confirms the application UI and authenticated session; direct-LAN access is not yet validated. |
 | 2026-12-12 | M1 / M11 | `just buildinstall` and direct-LAN HTTP configuration | IMPLEMENTED IN REPOSITORY, NOT YET RUN ON NIMBUS: recipe builds/installs and restarts the service; direct IPv4 binding and systemd private-address filtering are configured in the unit. |
+| 2026-12-12 | M1 / deploy | Application checks run #8 on df6ee75 | FAIL: `justfile` parser rejected a function call in the `working-directory` setting. Removed the unnecessary setting; Just already runs recipes from the directory containing the justfile. |
+| 2026-12-12 | M1 / deploy | Application checks run #9 on a8e8a5f | PASS: Just 1.59.0 parsed the justfile and `just --dry-run buildinstall | bash -n` passed; Rust formatting, Clippy, Rust tests, release build, npm ci, npm audit --audit-level=high, and frontend production build all passed. |
+| 2026-12-12 | M1 / deploy | Bootstrap checks run #109 on a8e8a5f | PASS: repository shell syntax and handover-file checks. |
