@@ -18,7 +18,7 @@ Then inspect the latest commit and CI state on the repository's default branch b
 
 ## Current milestone
 
-**M1 — minimal ANVIL application foundation.** The repository now contains the first Rust/Axum service, public liveness endpoint, Argon2id-backed operator login, signed session cookies, SQLite initialization/migration, and React/TypeScript browser shell. This is application code only: it has not yet been deployed to Nimbus. Rescue, Forge and job execution remain out of scope.
+**M1 — complete.** The repository contains the Rust/Axum service, public liveness endpoint, Argon2id-backed operator login, signed session cookies, SQLite initialization/migration, React/TypeScript browser shell, systemd template, tests and locked CI. The foundation has not yet been deployed to Nimbus. Rescue, Forge and job execution remain out of scope.
 
 ## Development
 

@@ -103,3 +103,4 @@ Do not record sensitive host output here. Record only sanitized measurements and
 
 | 2026-12-12 | M1 | Nimbus deployment, service hardening, loopback and browser/TLS boundary | NOT RUN: application code is not deployed; no service or network exposure changes have been made. This is intentionally deferred to real-host acceptance (M11). |
 | 2026-12-12 | M1 | First Application checks attempts #1 and #2 | FAIL then corrected: initial run required rustfmt formatting; second run found PasswordHash parse errors were not compatible with anyhow::Context. Both were fixed before the successful run #3. |
+| 2026-12-12 | M1 | Final locked Application checks run #6 on b450fde | PASS: cargo fmt, Clippy, all Rust tests including static index serving, release build, npm ci, npm audit --audit-level=high, and React/TypeScript production build. No lockfile-generation or write-permission bootstrap remains in CI. |
