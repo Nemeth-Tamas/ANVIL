@@ -15,3 +15,6 @@
 
 | D011 | Accepted | Nimbus currently depends on Wi-Fi for SSH (`wlo1`); Ethernet has no carrier. A system-level autoconnecting NetworkManager profile is verified (root-owned mode 600); the clean root must receive a secure copy and matching driver/firmware. |
 | D012 | Accepted | UEFI + systemd-boot, a 1 GiB ESP with about 923 MiB free, and a Btrfs root with about 99.9 GiB free are verified. Btrfs subvolumes `@`, `@home`, `@snapshots` and two nested system subvolumes are identified. A staged root is promising. |
+
+| D013 | Accepted | Nimbus Wi-Fi hardware is Intel AX201 (PCI 8086:43f0), driven by `iwlwifi`; current host has `linux-firmware-intel`. New root must include the firmware and a working NetworkManager Wi-Fi supplicant. |
+| D014 | Accepted | User confirms a DHCP reservation for Nimbus. Do not store its LAN address or MAC address in the public repository. |
