@@ -81,3 +81,9 @@ Do not record sensitive host output here. Record only sanitized measurements and
 | Pending | M0 | Set persistent systemd-boot default to `anvil.conf` and verify | NOT RUN |
 | Pending | M0 | Restore interactive Zsh packages and verify `.zshrc` initialization | NOT RUN; desired packages: fzf, zoxide, starship, zsh-autosuggestions, zsh-syntax-highlighting, zsh-completions, bat |
 | Pending | M0 | One ordinary reboot using persistent ANVIL default | NOT RUN |
+| 2026-12-12 | M0 | Ordinary reboot after ANVIL first boot | PASS: host returned over SSH; current boot entry `anvil.conf`; root is `@anvil-headless`; kernel `7.3.8-arch1-1` |
+| 2026-12-12 | M0 | Post-reboot memory and zram | PASS: 493 MiB RAM used / 7.0 GiB available; `/dev/zram0` active, 4 GiB, zstd, priority 100, 0 used |
+| 2026-12-12 | M0 | Post-reboot service health | PASS: zero failed units; `sshd`, `NetworkManager`, `systemd-timesyncd` all active |
+| 2026-12-12 | M0 | Install interactive shell dependencies | PASS: `zsh`, `fzf`, `zoxide`, `starship`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, `zsh-completions`, `bat`, `eza`, `btop` all installed per `pacman -Q` |
+| 2026-12-12 | M0 | Attempt `bootctl get-default` | EXPECTED CLI MISMATCH: systemd-boot 262 does not implement `get-default`; use `bootctl status` or `bootctl list` to inspect default marker; `bootctl set-default anvil.conf` to set it |
+| Pending | M0 | Verify/set persistent boot default to `anvil.conf` and verify Zsh widgets/plugins | NOT RUN |
