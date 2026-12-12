@@ -12,7 +12,7 @@ Turn Nimbus into a genuinely headless Arch appliance without attaching a monitor
 - One 111.8 GiB SSD. Partition 1: 1 GiB FAT32 ESP mounted at `/boot`, about 923 MiB free. Partition 2: 110.8 GiB Btrfs, about 99.9 GiB free.
 - Verified Btrfs subvolumes: `@` (root), `@home`, `@snapshots`, plus `var/lib/portables` and `var/lib/machines` nested under `@`. No child snapshot subvolumes appeared in the listing.
 - UEFI boot, systemd-boot 262.2, current entry `arch.conf`, Secure Boot disabled. Boot counting and one-shot entry support are available. `efibootmgr` is absent, but `bootctl` can inspect systemd-boot state.
-- Network path is currently Wi-Fi (`wlo1`) with DHCP; wired `eno2` reports no carrier. SSH works and `sshd` plus NetworkManager are enabled. The active `Nemeth_home_5G` profile has autoconnect enabled and unrestricted connection permissions (`--`). Its file is in `/etc/NetworkManager/system-connections`, owned by root with mode `600`, confirming a system-level profile. Its secret was not displayed. Driver/firmware availability in the new root remains to be verified.
+- Network path is currently Wi-Fi (`wlo1`) with DHCP; wired `eno2` reports no carrier. SSH works and `sshd` plus NetworkManager are enabled. The active `Nemeth_home_5G` profile has autoconnect enabled and unrestricted connection permissions (`--`). Its file is in `/etc/NetworkManager/system-connections`, owned by root with mode `600`, confirming a system-level profile. Its secret was not displayed. Wi-Fi hardware is Intel AX201 (PCI 8086:43f0), kernel driver `iwlwifi`; the current host has `linux-firmware-intel` installed. User confirms a DHCP reservation for Nimbus. The clean root must include the driver, firmware and a wireless supplicant.
 - Current OS boots to `graphical.target` with SDDM; the package database contains about 1,031 packages including the KDE/Wayland/Xorg/audio stack.
 - Inventory was read-only. No host files, services, packages, network, boot entries or partitions were changed.
 
@@ -20,7 +20,7 @@ Turn Nimbus into a genuinely headless Arch appliance without attaching a monitor
 
 If privileged inspection confirms the layout and available space, create a new Btrfs subvolume (candidate: `@anvil-headless`) while the existing OS remains running. Keep `@`, `@home`, all snapshots and the current boot entry intact.
 
-1. Btrfs subvolumes, `/etc/fstab`, `/boot/loader/loader.conf`, and current entry files have been inspected. Next inspect installed kernel/firmware packages, actual Wi-Fi driver/chipset, current kernel/initramfs artifacts, SSH settings, and user identity/groups.
+1. Btrfs subvolumes, `/etc/fstab`, `/boot/loader/loader.conf`, and current entry files have been inspected. Wi-Fi chipset/driver and firmware package are identified, and the user confirms a DHCP reservation. The previous boot-artifact check did not run because zsh could not expand a glob into the root-only `/boot`; the filtered SSH configuration command returned no lines. Re-run the corrected checks below.
 2. The system-level NetworkManager Wi-Fi profile is verified: autoconnect enabled, unrestricted permissions, root-owned mode-600 file. Copy it into the new root with root ownership and mode 600 without printing its secret. Verify the Wi-Fi chipset/driver and install its required firmware in the new root. Arrange a DHCP reservation for Nimbus's Wi-Fi MAC (or otherwise guarantee a known management address) before cutover.
 3. Verify SSH from a second device and confirm the exact login method. Keep the existing SSH host keys and authorized access available to the new root through a secure local copy; never put secrets in Git or chat.
 4. Back up the current boot entries, loader configuration, fstab, NetworkManager profile (securely), SSH host keys and authorized access locally. Confirm the old root can still boot.
@@ -126,3 +126,31 @@ systemctl is-active NetworkManager
 ```
 
 Do not paste `/etc/shadow`, private keys, Wi-Fi profile contents, or any secret. Also confirm whether `192.168.1.43` is reserved for Nimbus's Wi-Fi MAC in the router's DHCP configuration. Do not change router configuration as part of this inspection.
+
+## Corrected final read-only checks
+
+The previous boot-artifact command ran as an unprivileged user under zsh, so its glob could not traverse the root-only ESP mount. Use explicit `sudo` and `find` instead. The previous filtered SSH command returned no lines, so capture its error/output before filtering.
+
+```bash
+echo '=== ESP CONTENTS ==='
+sudo find /boot -maxdepth 3 -type f -printf '%p %s bytes\n' | sort
+
+echo '=== SYSTEMD-BOOT ENTRIES ==='
+sudo bootctl list --no-pager
+sudo find /boot/loader/entries -maxdepth 1 -type f -name '*.conf' -printf '%f\n'
+
+echo '=== SSH EFFECTIVE SETTINGS ==='
+sudo /usr/bin/sshd -T 2>&1 | grep -E '^(port|listenaddress|passwordauthentication|pubkeyauthentication|permitrootlogin|authorizedkeysfile|maxauthtries)( |$)' || true
+
+echo '=== SSH HOST KEY FILE METADATA (NO KEY CONTENTS) ==='
+sudo find /etc/ssh -maxdepth 1 -type f -name 'ssh_host_*' -printf '%f %m %u:%g\n' | sort
+
+echo '=== WIFI SUPPLICANT ==='
+pacman -Q wpa_supplicant iwd 2>&1 || true
+
+echo '=== INITRAMFS CONFIG ==='
+grep -E '^(MODULES|HOOKS)=' /etc/mkinitcpio.conf
+pacman -Q arch-install-scripts
+```
+
+The user identity is `notmikee`, UID/GID 1000, in `wheel`, with shell `/usr/bin/zsh`. Install zsh in the new root if preserving that shell. Do not display private SSH keys, password hashes, Wi-Fi profile contents or any credentials.
