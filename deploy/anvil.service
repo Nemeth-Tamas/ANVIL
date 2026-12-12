@@ -9,10 +9,10 @@ User=anvil
 Group=anvil
 WorkingDirectory=/opt/anvil
 EnvironmentFile=/etc/anvil/anvil.env
-Environment=ANVIL_BIND=127.0.0.1:8080
+Environment=ANVIL_BIND=0.0.0.0:8080
 Environment=ANVIL_DATA_DIR=/var/lib/anvil
 Environment=ANVIL_WEB_DIR=/opt/anvil/web/dist
-Environment=ANVIL_COOKIE_SECURE=true
+Environment=ANVIL_COOKIE_SECURE=false
 ExecStart=/opt/anvil/bin/anvil
 Restart=on-failure
 RestartSec=3s
@@ -37,6 +37,8 @@ LockPersonality=true
 MemoryDenyWriteExecute=true
 RestrictSUIDSGID=true
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressAllow=127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
+IPAddressDeny=any
 CapabilityBoundingSet=
 AmbientCapabilities=
 

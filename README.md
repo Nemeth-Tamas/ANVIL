@@ -18,7 +18,7 @@ Then inspect the latest commit and CI state on the repository's default branch b
 
 ## Current milestone
 
-**M1 — complete.** The repository contains the Rust/Axum service, public liveness endpoint, Argon2id-backed operator login, signed session cookies, SQLite initialization/migration, React/TypeScript browser shell, systemd template, tests and locked CI. The foundation has not yet been deployed to Nimbus. Rescue, Forge and job execution remain out of scope.
+**M1 — complete.** The repository contains the Rust/Axum service, public liveness endpoint, Argon2id-backed operator login, signed session cookies, SQLite initialization/migration, React/TypeScript browser shell, systemd template, tests and locked CI. The first Nimbus installation is running and has been confirmed through the authenticated browser UI. Rescue, Forge and job execution remain out of scope.
 
 ## Development
 
@@ -60,23 +60,19 @@ The service refuses to start without both authentication secrets. Do not commit 
 
 ## Nimbus deployment boundary
 
-The checked-in systemd unit is a deployment template, not evidence that the service is installed. It runs as the dedicated unprivileged anvil account, uses /var/lib/anvil for private state, reads secrets from /etc/anvil/anvil.env, and serves the built UI from /opt/anvil/web/dist.
+The checked-in systemd unit is the deployment configuration applied by `just buildinstall`. It runs as the dedicated unprivileged anvil account, uses /var/lib/anvil for private state, reads secrets from /etc/anvil/anvil.env, and serves the built UI from /opt/anvil/web/dist. The first manual installation is already running on Nimbus; rerun `just buildinstall` to apply the updated direct-LAN listener and automate future updates.
 
-The application binds to loopback by default and the supplied unit pins it to 127.0.0.1:8080. **Do not expose this port directly to the LAN or internet.** Browser access from other devices must wait for a separately configured TLS reverse proxy with an explicit trusted-LAN/WireGuard allowlist. The service itself is not yet deployed to Nimbus.
+The supplied unit binds to `0.0.0.0:8080` for direct IPv4 access from the trusted LAN. systemd applies an IP source-address allowlist for loopback and RFC1918 private IPv4 ranges, followed by a deny-all rule for other addresses. This is defense in depth, not a replacement for router/firewall controls.
 
-A typical host account is created with:
+**Direct-LAN mode uses plain HTTP and sets the session cookie's Secure attribute to false.** Passwords and session cookies are not encrypted in transit. Use it only on a trusted private network; do not use public/untrusted Wi-Fi and do not configure router port forwarding. Access it at `http://<Nimbus-LAN-IPv4>:8080`. The listener is IPv4-only. A future TLS reverse proxy can restore Secure cookies and encrypted transport.
 
-~~~sh
-sudo useradd --system --home-dir /var/lib/anvil --create-home --shell /usr/bin/nologin anvil
-~~~
-
-On a trusted build machine, run cargo build --release --locked and (inside web/) npm ci && npm run build. Install the release binary at /opt/anvil/bin/anvil, the built frontend at /opt/anvil/web/dist, the unit at /etc/systemd/system/anvil.service, and a root-owned mode-0600 environment file at /etc/anvil/anvil.env. Generate a password hash with the installed binary and a new session key with openssl rand -hex 32. Review the unit and filesystem permissions before enabling it. No deployment commands have been run on Nimbus as part of M1.
+The `just buildinstall` recipe performs the Nimbus build and installation/update flow. It stores the Argon2id password hash and random session key in root-owned `/etc/anvil/anvil.env` (mode 0600), and does not rotate them on subsequent runs. The SQLite database remains under `/var/lib/anvil`.
 
 ## Non-negotiables
 
 - Use the existing host and storage; hardware budget is 0 HUF. A spare SSD is optional and must not be assumed.
 - Final host is headless: no desktop environment, display manager, Sunshine, or permanent VM dependency.
-- Browser access is over a trusted LAN or WireGuard; preserve a working SSH recovery path.
+- Direct IPv4 browser access is available on the trusted LAN; preserve a working SSH recovery path. Direct-LAN HTTP is unencrypted and must not be exposed through router port forwarding.
 - One heavy job at a time; stream data, enforce hard memory/disk limits, and preserve host headroom during jobs.
 - Keep original user files unchanged. Never use live customer files as development or CI fixtures.
 - No customer infrastructure, external processing of customer files, credentials, installer binaries, or machine-specific reports in Git or CI.

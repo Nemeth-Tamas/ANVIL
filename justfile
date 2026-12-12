@@ -1,0 +1,115 @@
+set working-directory := justfile_directory()
+
+default:
+    @just --list
+
+# Fast-forward master, build the locked frontend/backend, install/update the system service,
+# preserve existing credentials, and start ANVIL for trusted-LAN access.
+buildinstall:
+    #!/usr/bin/env bash
+    set -Eeuo pipefail
+
+    if [[ "${EUID}" -eq 0 ]]; then
+      echo "Run 'just buildinstall' as your normal user; the recipe uses sudo where required." >&2
+      exit 1
+    fi
+
+    if [[ ! -d .git ]]; then
+      echo "Run this recipe from an ANVIL Git checkout." >&2
+      exit 1
+    fi
+
+    branch="$(git branch --show-current)"
+    if [[ "${branch}" != "master" ]]; then
+      echo "Expected branch master, found '${branch}'. Switch to master before installing." >&2
+      exit 1
+    fi
+
+    if [[ -n "$(git status --porcelain)" ]]; then
+      echo "Working tree is not clean. Commit or stash local changes before updating ANVIL." >&2
+      exit 1
+    fi
+
+    echo "==> Installing/updating build dependencies"
+    sudo pacman -Syu --needed base-devel rust nodejs npm git openssl curl just
+
+    echo "==> Updating ANVIL from origin/master"
+    git pull --ff-only origin master
+
+    echo "==> Building React frontend"
+    (
+      cd web
+      npm ci
+      npm audit --audit-level=high
+      npm run build
+    )
+
+    echo "==> Building Rust release binary"
+    CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}" cargo build --release --locked
+
+    echo "==> Preparing service account and directories"
+    if ! getent group anvil >/dev/null; then
+      sudo groupadd --system anvil
+    fi
+
+    if ! getent passwd anvil >/dev/null; then
+      sudo useradd --system --gid anvil --home-dir /var/lib/anvil --create-home --shell /usr/bin/nologin anvil
+    fi
+
+    sudo install -d -o root -g root -m 0755 /opt/anvil /opt/anvil/bin /opt/anvil/web /opt/anvil/web/dist
+    sudo install -d -o anvil -g anvil -m 0700 /var/lib/anvil
+    sudo install -d -o root -g root -m 0700 /etc/anvil
+
+    echo "==> Installing application files"
+    sudo install -o root -g root -m 0755 target/release/anvil /opt/anvil/bin/anvil
+    sudo find /opt/anvil/web/dist -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
+    sudo cp -a web/dist/. /opt/anvil/web/dist/
+    sudo chown -R root:root /opt/anvil
+    sudo install -o root -g root -m 0644 deploy/anvil.service /etc/systemd/system/anvil.service
+
+    echo "==> Checking operator credentials"
+    if [[ ! -e /etc/anvil/anvil.env ]]; then
+      echo "First installation: create the ANVIL operator password."
+      password_hash="$(sudo /opt/anvil/bin/anvil hash-password)"
+      session_key="$(openssl rand -hex 32)"
+      {
+        printf 'ANVIL_PASSWORD_HASH=%s\n' "${password_hash}"
+        printf 'ANVIL_SESSION_KEY_HEX=%s\n' "${session_key}"
+      } | sudo sh -c 'umask 077; cat > /etc/anvil/anvil.env'
+      unset password_hash session_key
+    else
+      if ! sudo grep -Fq 'ANVIL_PASSWORD_HASH=' /etc/anvil/anvil.env || ! sudo grep -Fq 'argon2id' /etc/anvil/anvil.env ||
+         ! sudo grep -Eq '^ANVIL_SESSION_KEY_HEX=[[:xdigit:]]{64}$' /etc/anvil/anvil.env; then
+        echo "/etc/anvil/anvil.env exists but does not contain valid ANVIL credentials; refusing to overwrite it." >&2
+        exit 1
+      fi
+    fi
+
+    sudo chown root:root /etc/anvil/anvil.env
+    sudo chmod 0600 /etc/anvil/anvil.env
+
+    echo "==> Enabling and restarting ANVIL"
+    sudo systemctl daemon-reload
+    sudo systemctl enable anvil.service
+    sudo systemctl restart anvil.service
+
+    echo "==> Checking application health"
+    curl --fail --silent --show-error http://127.0.0.1:8080/health
+    echo
+
+    echo
+    echo "ANVIL is installed and running."
+    echo "Open one of these IPv4 addresses from a device on the trusted LAN:"
+    ip -4 -o addr show scope global | awk '
+      {
+        split($4, address, "/");
+        split(address[1], octet, ".");
+        if (octet[1] == 10 ||
+            (octet[1] == 172 && octet[2] >= 16 && octet[2] <= 31) ||
+            (octet[1] == 192 && octet[2] == 168)) {
+          print "  http://" address[1] ":8080";
+        }
+      }'
+    echo
+    echo "HTTP is not encrypted. Do not use on untrusted networks or configure router port forwarding."
+    sudo systemctl --no-pager --full status anvil.service || true

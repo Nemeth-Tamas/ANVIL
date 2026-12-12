@@ -26,6 +26,15 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
+      - uses: extractions/setup-just@v4
+        with:
+          just-version: '1.59.0'
+
+      - name: Validate Just deployment recipe
+        run: |
+          just --list
+          just --dry-run buildinstall | bash -n
+
       - name: Check Rust formatting
         run: cargo fmt --all -- --check
 

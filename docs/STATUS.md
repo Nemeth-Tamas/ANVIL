@@ -2,7 +2,7 @@
 
 Updated: 2026-12-12
 
-- Active milestone: **M2 — shared job coordinator** is next; M0, H0 and M1 are CLOSED at their defined milestone gates. M1's application foundation is implemented and CI-validated. Nimbus deployment and live-host acceptance remain future work under M11.
+- Active milestone: **M2 — shared job coordinator** is next; M0, H0 and M1 are CLOSED at their defined milestone gates. M1's application foundation is implemented and CI-validated. The first Nimbus deployment and authenticated UI are confirmed; remaining direct-LAN validation is tracked under M11.
 - Repository: Nemeth-Tamas/ANVIL; default branch master. New agents: read AGENTS.md, this file, roadmap and architecture first.
 - Hardware: Intel i7-11700 (8C/16T), 8 GB RAM, 111.8 GB SSD. UEFI + systemd-boot 262.2; 1 GiB ESP.
 - Active root: Btrfs subvolume @anvil-headless; Arch Linux, hostname nimbus, kernel 7.3.8-arch1-1. The former @ root and nested system subvolumes were deleted after successful reboot validation.
@@ -14,17 +14,17 @@ Updated: 2026-12-12
 - Account: notmikee UID/GID 1000, groups wheel, render, video; shared home reused unchanged.
 - Shell: Zsh retained. Installed fzf, zoxide, starship, zsh-autosuggestions, zsh-syntax-highlighting, zsh-completions, bat, eza, and btop. Interactive checks for autosuggestions, syntax highlighting and completion passed. Existing shared .zshrc preserved.
 - M0/H0 cleanup: user-approved deletion of old nested subvolumes and old root completed; legacy EFI entries and old root-level boot artifacts removed. Shared @home and @snapshots were preserved. No old-Arch rollback path remains.
-- M1 application foundation: one Rust/Axum binary; public liveness endpoint; Argon2id password verification; HMAC-signed HttpOnly/SameSite session; login throttling; SQLite v1 transactional migration; React/TypeScript static UI; systemd service template; loopback-only default; locked Cargo/npm dependencies. Final locked CI run #6 passed formatting, Clippy, Rust tests (including static-file serving), release build, npm ci, npm audit (high threshold), and frontend build.
+- M1 application foundation: one Rust/Axum binary; public liveness endpoint; Argon2id password verification; HMAC-signed HttpOnly/SameSite session; login throttling; SQLite v1 transactional migration; React/TypeScript static UI; systemd service template; locked Cargo/npm dependencies. Final pre-installer CI run #7 passed formatting, Clippy, Rust tests, release build, npm ci, npm audit (high threshold), and frontend build.
 - M1 commit sequence: initial application foundation, follow-up formatting/auth fixes, Vite security update, and lockfile commit. Current lockfile commit: 4a1ba982c96b42dbd52cae1e4b8e2bb70c03c93e.
-- Deployment boundary: the service has **not** been installed or run on Nimbus. No systemd account, service, listener, firewall, reverse proxy, or network exposure changes have been made. The unit is a template only.
+- Nimbus deployment: user manually installed ANVIL 0.1.0; screenshot confirms the authenticated UI via the original localhost SSH tunnel. The service is running with the original loopback-only unit. The updated `just buildinstall` recipe and direct-LAN unit are committed but have not yet been applied.
 - Security: never commit Wi-Fi credentials, IP/MAC, disk UUID inventory, SSH private keys, host keys, customer data, or machine-specific reports. Application secrets are provisioned out of band.
 
 ## Next action
 
-Before M2, Tamas should run the local-only build and smoke test on Nimbus (or a trusted development host), confirm the service starts with temporary credentials and binds only to 127.0.0.1, then review the deployment template. Do not expose it to LAN/WireGuard until a TLS reverse proxy and explicit allowlist are configured. M2 must begin only after this handoff is accepted.
+Run `just buildinstall` from the existing Nimbus checkout. It will fast-forward master, rebuild, install the updated unit and enable direct IPv4 access from private networks. Then open `http://<Nimbus-LAN-IPv4>:8080`. Direct-LAN mode is HTTP without transport encryption; keep it on the trusted LAN, do not port-forward it, and do not use untrusted Wi-Fi. M2 development remains separate from this deployment convenience recipe.
 
 ## Acceptance
 
 - **M0: PASS / CLOSED.** ANVIL booted through the staged entry, independently accepted SSH, survived an ordinary reboot as the persistent default, and passed mount/network/NTP/service/zram checks. Zsh tooling and interactive plugins were restored and verified. User waived rollback to the old Arch installation.
 - **H0: PASS / CLOSED.** Headless host migration and user-approved removal of the old Arch root/legacy boot artifacts completed. Shared home and snapshots preserved.
-- **M1: PASS / CLOSED.** Rust formatting, Clippy, unit tests, release build, npm dependency audit at high severity, and React/TypeScript production build all passed in GitHub Actions. Cargo.lock and web/package-lock.json are committed. The static route, health endpoint, authentication boundary and SQLite migration have automated tests. Nimbus deployment/live-network testing is intentionally deferred.
+- **M1: PASS / CLOSED.** Rust formatting, Clippy, unit tests, release build, npm dependency audit at high severity, and React/TypeScript production build all passed in GitHub Actions. Cargo.lock and web/package-lock.json are committed. The static route, health endpoint, authentication boundary and SQLite migration have automated tests. The initial Nimbus deployment and authenticated UI were confirmed by the user; direct-LAN access via the updated unit remains pending.

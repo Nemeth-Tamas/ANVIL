@@ -14,7 +14,7 @@ pub struct Settings {
 impl Settings {
     pub fn from_env() -> Result<Self> {
         let bind = env::var("ANVIL_BIND")
-            .unwrap_or_else(|_| "127.0.0.1:8080".to_owned())
+            .unwrap_or_else(|_| "0.0.0.0:8080".to_owned())
             .parse::<SocketAddr>()
             .context("ANVIL_BIND must be a socket address")?;
 
