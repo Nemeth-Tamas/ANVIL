@@ -1,6 +1,6 @@
 # Headless Arch migration and reinstall plan
 
-Status: **proposed; no host changes authorized or performed**.
+Status: **in progress; empty staging subvolume created, package installation not yet run**.
 
 ## Goal
 
@@ -18,16 +18,16 @@ Turn Nimbus into a genuinely headless Arch appliance without attaching a monitor
 
 ## Preferred method: staged Btrfs root
 
-If privileged inspection confirms the layout and available space, create a new Btrfs subvolume (candidate: `@anvil-headless`) while the existing OS remains running. Keep `@`, `@home`, all snapshots and the current boot entry intact.
+If privileged inspection confirms the layout and available space, create a new Btrfs subvolume (`@anvil-headless`) while the existing OS remains running. This was created successfully on 2026-12-12 as subvolume ID 261 and mounted at `/mnt/anvil`. Keep `@`, `@home`, `@snapshots` and the current boot entry intact.
 
 1. Btrfs subvolumes, `/etc/fstab`, `/boot/loader/loader.conf`, and current entry files have been inspected. Wi-Fi chipset/driver and firmware package are identified, and the user confirms a DHCP reservation. The previous boot-artifact check did not run because zsh could not expand a glob into the root-only `/boot`; the filtered SSH configuration command returned no lines. Re-run the corrected checks below.
 2. The system-level NetworkManager Wi-Fi profile is verified: autoconnect enabled, unrestricted permissions, root-owned mode-600 file. Copy it into the new root with root ownership and mode 600 without printing its secret. Verify the Wi-Fi chipset/driver and install its required firmware in the new root. Arrange a DHCP reservation for Nimbus's Wi-Fi MAC (or otherwise guarantee a known management address) before cutover.
 3. Verify SSH from a second device and confirm the exact login method. Keep the existing SSH host keys and authorized access available to the new root through a secure local copy; never put secrets in Git or chat.
 4. Back up the current boot entries, loader configuration, fstab, NetworkManager profile (securely), SSH host keys and authorized access locally. Confirm the old root can still boot.
-5. Create `@anvil-headless`; do not rename, overwrite, or delete existing subvolumes.
-6. Use the existing Arch environment and official packages (`pacstrap`/`arch-chroot`) to build a minimal root with base, kernel, firmware, Btrfs tools, NetworkManager, OpenSSH, sudo and administration tools. No KDE/Plasma, SDDM, Xorg, Wayland desktop, Sunshine, audio stack or remote desktop.
+5. **Completed:** create `@anvil-headless`; subvolume ID 261 is mounted at `/mnt/anvil`. No existing subvolume was renamed, overwritten or deleted.
+6. Next: mount `@home` at `/mnt/anvil/home` and `@snapshots` at `/mnt/anvil/.snapshots`. Run `pacstrap -K` for a minimal root including `base`, `linux`, `linux-lts`, `linux-firmware-intel`, `intel-ucode`, `btrfs-progs`, `networkmanager`, `wpa_supplicant`, `openssh`, `sudo`, `zsh`, `git`, `nano`, `iw`, `ethtool` and `pciutils`. **Do not mount the ESP at `/boot` during pacstrap**, because that would overwrite the existing system's kernel/initramfs names. No KDE/Plasma, SDDM, Xorg, Wayland desktop, Sunshine, audio stack or remote desktop.
 7. Configure the new root's NetworkManager profile and SSH before boot. Ensure NetworkManager is enabled, Wi-Fi firmware is available, the correct interface can associate headlessly, DHCP and DNS work, and SSH starts on boot. Test the profile as far as possible without disconnecting the live host.
-8. Generate a new initramfs with Btrfs root support. Stage the new kernel/initramfs under a unique directory on the existing ESP (for example `/boot/anvil/`) and create a separate systemd-boot entry with the Btrfs root UUID and `rootflags=subvol=@anvil-headless`. Do not overwrite the old kernel, initramfs or boot entry. Do not format the ESP or reinstall systemd-boot.
+8. Keep the ESP isolated from the existing `/boot` paths. Proposed new-root layout: mount the existing ESP at `/efi`, create `/efi/anvil`, and bind-mount `/efi/anvil` to `/boot` in the new root. This lets Arch kernel/mkinitcpio updates write only inside the dedicated `/anvil/` ESP directory. The systemd-boot entry will reference `/anvil/vmlinuz-linux` and `/anvil/initramfs-linux.img` (plus Intel microcode). Create the entry under `/efi/loader/entries/`; do not overwrite existing kernel/initramfs files, `arch.conf`, `arch-lts.conf`, or `loader.conf`. Do not format the ESP or reinstall systemd-boot. Confirm actual kernel preset paths before enabling this mount layout.
 9. Keep the existing Arch entry as the default. Use a one-shot selection for the first new-root boot so the next normal boot returns to the old default unless we explicitly promote the new entry after successful remote validation. The precise one-shot/boot-count procedure must be confirmed against the installed systemd-boot version and rehearsed; do not rely on an untested automatic rollback claim.
 10. Before cutover, user explicitly approves the exact command and timing and confirms a physical recovery option (power cycle/keyboard) if the new root boots but Wi-Fi/SSH does not. If no reliable recovery is available, do not perform a remote cutover.
 11. After the approved first boot, connect from a second device and verify SSH, IP, root subvolume, kernel, NetworkManager autoconnect, DNS, clock, and reboot behavior. Only then consider making the new entry default.
@@ -35,7 +35,7 @@ If privileged inspection confirms the layout and available space, create a new B
 
 ## Why this is preferred
 
-The existing disk has substantial reported free space, and the ESP has room for a second kernel/initramfs. A second Btrfs root can potentially be built without overwriting the running installation and can preserve the old root as rollback. The Btrfs layout and system-level Wi-Fi profile are now verified. Remaining conditions are driver/firmware verification, SSH identity/access setup, stable addressing, and a real recovery route. The user mentioned a possible spare 240 GB SSD, but its existence and health are unverified and it is not required for this plan.
+The existing disk has substantial reported free space, and the ESP has room for a second kernel/initramfs. A second Btrfs root can potentially be built without overwriting the running installation and can preserve the old root as rollback. The Btrfs layout and system-level Wi-Fi profile are now verified. The empty `@anvil-headless` staging subvolume has been created and mounted; no packages or boot files have been changed. Remaining conditions are driver/firmware verification, SSH identity/access setup, stable addressing, and a real recovery route. The user mentioned a possible spare 240 GB SSD, but its existence and health are unverified and it is not required for this plan.
 
 ## Stop conditions
 
@@ -154,3 +154,11 @@ pacman -Q arch-install-scripts
 ```
 
 The user identity is `notmikee`, UID/GID 1000, in `wheel`, with shell `/usr/bin/zsh`. Install zsh in the new root if preserving that shell. Do not display private SSH keys, password hashes, Wi-Fi profile contents or any credentials.
+
+
+## Staging subvolume result (2026-12-12)
+
+- Command completed successfully: Btrfs top-level mounted temporarily, subvolume `@anvil-headless` created, top-level unmounted, new subvolume mounted at `/mnt/anvil`.
+- Subvolume ID: 261. Btrfs filesystem has about 100 GiB available.
+- No existing subvolume, EFI file, boot entry, package, service or network setting was changed.
+- Next package installation must keep the existing ESP unmounted at first. The new root's kernel files will initially be generated under its own Btrfs `/boot`; they will be transferred into a dedicated ESP directory only after their actual paths and sizes are inspected.
