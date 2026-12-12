@@ -1,0 +1,14 @@
+# Decision log
+
+| ID | Status | Decision / rationale |
+|---|---|---|
+| D001 | Accepted | Nimbus is a dedicated Rescue + Forge appliance, not a lab, AI host, media server, or generic container node. |
+| D002 | Accepted | Existing hardware only: Intel i7-11700, 8 GB RAM, 120 GB nominal SSD; zero hardware spending; spare SSD is unverified and optional. |
+| D003 | Accepted | Single operator; serialize heavy jobs globally. Keep idle footprint small and preserve host headroom during jobs. |
+| D004 | Accepted | No customer infrastructure or external processing of customer files; originals remain unchanged. |
+| D005 | Accepted | Repository is `Nemeth-Tamas/ANVIL`; Nimbus is the host, Rescue and Forge are application modules. |
+| D006 | Proposed | Final host is headless Arch Linux; remove the GUI by staging a clean root rather than blindly uninstalling packages. |
+| D007 | Proposed | If live layout permits, build a new root in a separate Btrfs subvolume using the running Arch system; retain the old root and boot entry as rollback. |
+| D008 | Accepted | Repository-based agent handover, explicit milestone gates, actual test evidence, synthetic fixtures only. |
+| D009 | Proposed | Keep at least 20 GiB free disk and begin with a 5 GiB heavy-job memory cap; validate against the real host. |
+| D010 | Proposed | No remote OS cutover until a second-device SSH test and a boot/network rollback procedure are verified. |
