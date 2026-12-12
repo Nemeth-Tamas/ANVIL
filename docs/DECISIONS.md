@@ -13,5 +13,5 @@
 | D009 | Proposed | Keep at least 20 GiB free disk and begin with a 5 GiB heavy-job memory cap; validate against the real host. |
 | D010 | Proposed | No remote OS cutover until a second-device SSH test and a boot/network rollback procedure are verified. |
 
-| D011 | Accepted | Live inventory shows Nimbus currently depends on Wi-Fi for SSH (`wlo1`); Ethernet has no carrier. A headless cutover is blocked until a system-level autoconnecting Wi-Fi profile is verified in the new root or wired Ethernet is tested. |
-| D012 | Accepted | First-pass inventory confirms UEFI + systemd-boot, a 1 GiB ESP with about 923 MiB free, and a Btrfs root with about 99.9 GiB free. A second Btrfs root is promising but remains conditional on privileged subvolume/fstab inspection. |
+| D011 | Accepted | Nimbus currently depends on Wi-Fi for SSH (`wlo1`); Ethernet has no carrier. A system-level autoconnecting NetworkManager profile is verified (root-owned mode 600); the clean root must receive a secure copy and matching driver/firmware. |
+| D012 | Accepted | UEFI + systemd-boot, a 1 GiB ESP with about 923 MiB free, and a Btrfs root with about 99.9 GiB free are verified. Btrfs subvolumes `@`, `@home`, `@snapshots` and two nested system subvolumes are identified. A staged root is promising. |
