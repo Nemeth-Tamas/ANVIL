@@ -187,3 +187,10 @@ The user identity is `notmikee`, UID/GID 1000, in `wheel`, with shell `/usr/bin/
 - Target package database verified: `base 3-3`, `linux 7.3.8.arch1-1`, `linux-lts 6.18.67-1`, `linux-firmware-intel 20261124-1`, `networkmanager 1.58.1-3`, `wpa_supplicant 2:2.12-2`, and `openssh 10.6p2-1`.
 - Exact mountpoints verified individually: `/mnt/anvil` → Btrfs `@anvil-headless`, subvolume ID 261; `/mnt/anvil/home` → `@home`, subvolume ID 257; `/mnt/anvil/.snapshots` → `@snapshots`, subvolume ID 258.
 - Next: inspect `genfstab -U /mnt/anvil` output and staged `/boot` contents before writing the new root's fstab or configuring boot artifacts. The ESP remains unmounted inside the staged root.
+
+
+## Fstab preview verified (2026-12-12)
+
+- `genfstab -U /mnt/anvil` preview contains exactly the expected Btrfs mounts: `/` → `@anvil-headless`, `/home` → `@home`, and `/.snapshots` → `@snapshots`.
+- The ESP is correctly absent because it is not mounted in the staged root yet. The staged `/etc/fstab` currently contains only the generated Arch header, ready to be populated.
+- Next write the generated fstab and configure `Europe/Budapest`, `en_US.UTF-8`, and hostname `nimbus`. Then inspect home ownership, group IDs and current SSH effective settings before creating the account and transferring authentication material.
