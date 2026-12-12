@@ -251,3 +251,12 @@ The user identity is `notmikee`, UID/GID 1000, in `wheel`, with shell `/usr/bin/
 - Enabled `NetworkManager.service` and `sshd.service` in the staged root; systemd created the NetworkManager dispatcher and wait-online dependencies. This does not start/alter services on the currently running old root.
 - Resolver file in staged root is a regular file, 65 bytes, dated Oct 12 2025; contents have not yet been inspected. Inspect nameserver/search lines with values redacted. Also inspect target NetworkManager DNS manager config and decide whether NetworkManager should manage `/etc/resolv.conf` or use a runtime symlink.
 - Next read-only checks: target default systemd target, password status, resolver file sanitized, NetworkManager config, systemd-timesyncd availability, mkinitcpio config/presets and initramfs contents (confirm Btrfs support). Then prepare isolated ESP staging and boot entry.
+
+
+## Final pre-boot checks (2026-12-12)
+
+- Staged `passwd -S notmikee` reports `P`, confirming a password hash is set (no hash exposed).
+- Staged default target currently resolves to `graphical.target`; change it to `multi-user.target` before first boot. No desktop packages are installed in the target; the target symlink still needs correction.
+- `systemd-timesyncd.service` unit is available; enable it in the staged root.
+- Staged `/etc/resolv.conf` is a regular 65-byte comments-only file. No NetworkManager `dns`, `rc-manager`, or `wifi.backend` overrides were found. Leave DNS dynamic rather than hard-coding a resolver; NetworkManager should populate resolver data from DHCP when the Wi-Fi connection activates. Verify `/etc/resolv.conf` after first boot.
+- mkinitcpio uses `HOOKS=(base systemd autodetect microcode modconf kms keyboard sd-vconsole block filesystems fsck)` and both kernel presets exist. The initial `lsinitcpio` grep found `fsck.btrfs` and `64-btrfs.rules` in each image but did not show a `btrfs.ko` kernel module. This is insufficient to prove the Btrfs root driver is available in initramfs. Explicitly set `MODULES=(btrfs)`, rebuild both presets, and confirm each resulting image contains the matching kernel-version `btrfs.ko*` before copying boot artifacts to the ESP.
