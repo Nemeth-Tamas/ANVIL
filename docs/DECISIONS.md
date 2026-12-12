@@ -28,3 +28,6 @@
 | D019 | Accepted | Staged account created as `notmikee` UID/GID 1000 with `wheel`, `render`, `video`; use `useradd -M` to preserve shared home contents/ownership. |
 | D020 | Accepted | Sudo enabled for `wheel` through a dedicated validated drop-in; preserve passworded sudo. |
 | D021 | Accepted | Existing RSA SSH host key pair copied to staged root and fingerprint matched; configure that key explicitly to preserve the management host identity. |
+
+| D022 | Accepted | Btrfs is built into both staged kernels (verified in `modules.builtin`); do not force-load it as an external initramfs module or rebuild images unnecessarily. |
+| D023 | Accepted | Keep the existing systemd-boot persistent default `arch.conf`; stage ANVIL kernel artifacts under ESP `/anvil/`, add separate standard/LTS entries, and use one-shot selection for initial testing only. |
