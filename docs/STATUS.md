@@ -19,11 +19,10 @@ Updated: 2026-12-12
 
 ## Next actions
 
-1. Run `sudo bootctl status` and `sudo bootctl list` to verify persistent default remains `arch.conf` and inspect the consumed one-shot entry; use `/usr/bin/cat /etc/resolv.conf` because shared zsh config aliases `cat` to missing `bat`.
-2. Configure zram (initial target 4 GiB, zstd, priority 100) and verify `swapon --show`/ `zramctl`; this is compressed swap, not an increase to physical memory.
-3. Resolve shared zsh startup warnings by installing `fzf`, `zoxide`, `starship`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, and `bat`, or by making existing initialization conditional; do not rewrite shared dotfiles without review.
-4. Demonstrate rollback by selecting `arch.conf` one-shot and booting the original root, then return to ANVIL with a one-shot entry. Physical power-button access is confirmed by the user.
-5. After recovery is demonstrated, close M0/H0 and begin M1: minimal Rust/Axum service skeleton, health endpoint and SQLite migrations.
+1. Set persistent systemd-boot default to `anvil.conf` with `sudo bootctl set-default anvil.conf`; verify `sudo bootctl status` shows ANVIL as default. The user explicitly waives a rollback test.
+2. Install Zsh dependencies: `fzf`, `zoxide`, `starship`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, `zsh-completions`, and `bat`; inspect `.zshrc` completion initialization and plugin ordering without replacing the shared file.
+3. Perform one ordinary reboot after changing the persistent default and verify ANVIL returns. Old `@` root and legacy entries may then be cleaned up if desired; do not delete them in the same step as changing the default.
+4. Close M0/H0 and begin M1: minimal Rust/Axum service skeleton, health endpoint and SQLite migrations.
 
 ## Acceptance pending
 
