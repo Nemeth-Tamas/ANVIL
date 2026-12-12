@@ -68,8 +68,7 @@ async fn shutdown_signal() {
     {
         use tokio::signal::unix::{SignalKind, signal};
 
-        let mut terminate = signal(SignalKind::terminate())
-            .expect("installing SIGTERM handler");
+        let mut terminate = signal(SignalKind::terminate()).expect("installing SIGTERM handler");
         tokio::select! {
             result = tokio::signal::ctrl_c() => {
                 if let Err(error) = result {
