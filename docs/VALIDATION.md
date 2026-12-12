@@ -50,3 +50,8 @@ Do not record sensitive host output here. Record only sanitized measurements and
 | 2026-12-12 | H0 | Staged default target inspection | NEEDS CHANGE: currently `graphical.target`; must set `multi-user.target` before first boot |
 | 2026-12-12 | H0 | Staged resolver inspection | PARTIAL: `/etc/resolv.conf` is a regular comments-only file; NetworkManager has no custom DNS override. Expect DHCP DNS to be written by NetworkManager on association; verify after first boot |
 | 2026-12-12 | H0 | Staged timesync and initramfs inspection | PARTIAL: systemd-timesyncd unit available; current initramfs listings show `fsck.btrfs` and Btrfs udev rule but no `btrfs.ko` path. Explicitly include Btrfs module and rebuild/verify both images before boot |
+| 2026-12-12 | H0 | Verify Btrfs root driver in both staged kernels | PASS: `btrfs` is built into `6.18.67-1-lts` and `7.3.8-arch1-1` per each `modules.builtin`; no separate module or initramfs injection required |
+| 2026-12-12 | H0 | Set staged default target | PASS: `systemctl --root=/mnt/anvil get-default` returns `multi-user.target` |
+| 2026-12-12 | H0 | Enable staged time synchronization | PASS: `systemd-timesyncd.service` enabled |
+| 2026-12-12 | H0 | Verify staged base services | PASS: `NetworkManager`, `sshd`, and `systemd-timesyncd` all report enabled |
+| 2026-12-12 | H0 | Correct initial Btrfs module assumption | PASS: initial `lsinitcpio` search only looked for a module file; follow-up `modules.builtin` confirms Btrfs is built into both kernels, so no change to `MODULES` or initramfs needed |
