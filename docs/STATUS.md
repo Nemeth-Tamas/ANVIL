@@ -2,7 +2,7 @@
 
 Updated: 2026-12-12
 
-- Active milestone: **M0 — post-first-boot validation and recovery**. ANVIL first boot and independent Windows SSH login succeeded. Live root/home/ESP/isolated-boot mounts, Wi-Fi association, DNS assignment, NTP synchronization, multi-user target and zero failed units are now verified. Rollback to old Arch and zram remain pending.
+- Active milestone: **M0 — base OS closeout**. ANVIL first boot and independent Windows SSH login succeeded. Live root/home/ESP/isolated-boot mounts, Wi-Fi/DNS, NTP, multi-user target and zero failed units are verified. User explicitly waives the old-Arch rollback test; configure ANVIL as persistent boot default and restore shell tooling.
 - Repository: `Nemeth-Tamas/ANVIL`; default branch `master`. New agents: read `AGENTS.md`, this file, roadmap and architecture first.
 - Hardware: Intel i7-11700 (8C/16T), 8 GB RAM, 111.8 GB SSD. UEFI + systemd-boot 262.2; 1 GiB ESP.
 - Active root: Btrfs subvolume `@anvil-headless`; first boot reported kernel `7.3.8-arch1-1`, hostname `nimbus`, Arch Linux. Existing `@` root remains intact.
@@ -11,10 +11,10 @@ Updated: 2026-12-12
 - Network: Intel AX201 / iwlwifi. First independent SSH login from Windows succeeded using DHCP reservation; sshd active and listening on port 22. Wi-Fi connected to `Nemeth_home_5G`; NetworkManager reports DNS servers configured. `timedatectl` confirms NTP active and clock synchronized.
 - Account: `notmikee` UID/GID 1000, `wheel`, `render`, `video`; shared home reused unchanged. Password status was confirmed set.
 - SSH: existing RSA host identity preserved; Windows reported the same fingerprint previously known for Nimbus under its former address. Password auth yes, pubkey auth no, root login no, PAM yes, MaxAuthTries 20.
-- EFI: ANVIL standard/LTS kernels, initramfs images and Intel microcode staged under ESP `/anvil/`; entries `anvil.conf` and `anvil-lts.conf` recognized. Existing Arch entries and `loader.conf` hashes were unchanged before first boot; persistent default remained `arch.conf`. ANVIL one-shot boot succeeded.
+- EFI: ANVIL standard/LTS kernels, initramfs images and Intel microcode staged under ESP `/anvil/`; entries `anvil.conf` and `anvil-lts.conf` recognized. Existing Arch entries and `loader.conf` hashes were unchanged before first boot; persistent default was still `arch.conf` at last inspection. ANVIL one-shot boot succeeded; user has waived rollback testing and wants ANVIL as the permanent system. Next run `sudo bootctl set-default anvil.conf` and verify with `sudo bootctl status`.
 - EFI live mounts verified: `/efi` is the ESP; `/boot` is the bind mount of ESP `/anvil`. Mount masks `fmask=0077,dmask=0077` intentionally restrict ESP access to root. Unprivileged `bootctl status` therefore reports permission denied; rerun as `sudo bootctl status` to inspect loader default and one-shot state.
-- Resource note: first boot reports **no active swap/zram** (Swap 0). The old installation had about 3.8 GiB zram; configure a 4 GiB zram device (zstd, priority 100) before heavy Rescue/Forge jobs. Zram is compressed swap, not extra physical RAM.
-- Shell note: shared `~/.zshrc` references `fzf`, `zoxide`, `starship`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, and `bat` (the `cat` alias target), none installed in the minimal root; login warnings are cosmetic, not boot/service failures. Decide whether to install these small CLI dependencies or guard their initialization.
+- Resource note: **4 GiB zram is active**, algorithm zstd, priority 100; `swapon --show` and `zramctl` verified `/dev/zram0` at 4 GiB with zero swap used. This is compressed swap, not extra physical RAM.
+- Shell note: preserve the existing Zsh environment and shared `~/.zshrc`. It expects `fzf`, `zoxide`, `starship`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, and `bat` (the `cat` alias target). These are not installed yet; install them plus `zsh-completions`, then verify completion initialization and plugin order. User specifically wants interactive autosuggestions, syntax highlighting, fuzzy history, smart directory jumping and Starship.
 - Sensitive values (Wi-Fi credentials, IP/MAC, disk UUID inventory, SSH private keys) must never enter Git.
 
 ## Next actions
@@ -27,4 +27,4 @@ Updated: 2026-12-12
 
 ## Acceptance pending
 
-First boot, independent SSH, root/home/EFI mounts, Wi-Fi/DNS assignment, NTP synchronization and zero failed units are **PASS**. M0/H0 remain open until zram is restored and an actual rollback to the old Arch entry is demonstrated.
+First boot, independent SSH, root/home/EFI mounts, Wi-Fi/DNS, NTP, zero failed units and 4 GiB zram are **PASS**. User waives rollback testing. M0/H0 closeout remains: persistent ANVIL default, Zsh tooling and one normal reboot.
