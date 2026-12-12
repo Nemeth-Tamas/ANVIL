@@ -1,6 +1,6 @@
 # Headless Arch migration and reinstall plan
 
-Status: **in progress; minimal Arch root, account/sudo, SSH policy and Wi-Fi profile configured; isolated boot and recovery validation next**.
+Status: **first ANVIL boot and independent SSH login PASS; post-boot mount/network/time/zram validation and old-Arch rollback test remain**.
 
 ## Goal
 
@@ -280,3 +280,13 @@ The user identity is `notmikee`, UID/GID 1000, in `wheel`, with shell `/usr/bin/
 - Appended staged fstab entries mounting the ESP at `/efi` and bind-mounting `/efi/anvil` at `/boot`. Mounted both paths under `/mnt/anvil` and verified the expected kernel/initramfs files through the bind mount.
 - Verified hashes of existing `loader.conf`, `arch.conf`, and `arch-lts.conf` remained unchanged; persistent default remains `arch.conf`. ESP has 825 MiB available after staging.
 - Do not set the one-shot entry or reboot until the user confirms practical physical recovery access and explicitly approves the cutover. After approval, use `bootctl set-oneshot anvil.conf`; verify the persistent default remains `arch.conf` before reboot. Validate SSH/network and rollback after boot.
+
+
+## First boot succeeded (2026-12-12)
+
+- ANVIL booted successfully through the one-shot `anvil.conf` entry. Host reports Arch Linux, hostname `nimbus`, kernel `7.3.8-arch1-1`, and root Btrfs subvolume `@anvil-headless`.
+- Fresh SSH login from Windows to the DHCP reservation succeeded. The RSA fingerprint matched the previously known Nimbus identity; `sshd` is active and listening on port 22.
+- `systemctl --failed` returned zero loaded failed units. First-boot `free -h` showed approximately 496 MiB used and 7.0 GiB available.
+- First-boot swap report is zero. The old installation had 3.8 GiB zram; add a modest zram configuration before heavy Rescue/Forge workloads.
+- Shared `/home/notmikee/.zshrc` attempts to invoke `fzf`, `zoxide`, `starship`, and source zsh autosuggestions/syntax-highlighting files. Those packages are not installed in the minimal root, producing harmless interactive-shell warnings. Decide to install the referenced packages or make the config conditional; do not overwrite shared dotfiles blindly.
+- Still verify live `/efi` and `/boot` mount sources, DNS, NTP synchronization, and persistent systemd-boot default. Then test a one-shot boot to the preserved old `arch.conf` root and return to ANVIL. User confirms physical power-button access.
