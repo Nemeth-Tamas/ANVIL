@@ -69,3 +69,10 @@ Do not record sensitive host output here. Record only sanitized measurements and
 | 2026-12-12 | H0 | Shared zsh startup compatibility | COSMETIC: shared `.zshrc` references `fzf`, `zoxide`, `starship`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, absent from minimal root; login still succeeds. Resolve dependencies or guard optional init |
 | Pending | M0 | Verify live `/efi` and `/boot` mounts, DNS, NTP, and current persistent systemd-boot default | NOT RUN |
 | Pending | M0 | Boot old Arch via one-shot entry and return to ANVIL | NOT RUN |
+| 2026-12-12 | M0 | Live ANVIL mount verification over SSH | PASS: `/` is `@anvil-headless`; `/home` is shared `@home`; `/efi` is the ESP; `/boot` is the ESP `/anvil` bind mount |
+| 2026-12-12 | M0 | Live Wi-Fi and DNS assignment | PASS: NetworkManager reports `Nemeth_home_5G` connected and two DNS servers assigned; addresses intentionally omitted from repository |
+| 2026-12-12 | M0 | Live time synchronization | PASS: timezone `Europe/Budapest`; NTP active; system clock synchronized |
+| 2026-12-12 | M0 | Live default target and failed units | PASS: `multi-user.target`; `systemctl --failed` reports zero loaded failed units |
+| 2026-12-12 | M0 | Unprivileged bootloader status | EXPECTED PERMISSION LIMIT: `/efi` and `/boot` are mounted with restrictive FAT masks (`fmask=0077,dmask=0077`); unprivileged `bootctl status` cannot read ESP metadata. Repeat with `sudo`; do not loosen mount permissions |
+| 2026-12-12 | M0 | Live swap status | PENDING: no swap/zram active; restore zram before heavy jobs |
+| Pending | M0 | Verify `bootctl status`/`bootctl list` as root, then one-shot rollback to original Arch and return to ANVIL | NOT RUN |
