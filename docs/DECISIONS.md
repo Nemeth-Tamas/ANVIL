@@ -24,3 +24,7 @@
 
 | D017 | Accepted | Reuse existing shared `/home/notmikee` without changing ownership; recreate account as UID/GID 1000 with `wheel`, `render`, `video` supplementary groups. |
 | D018 | Accepted | Preserve current SSH management compatibility: password auth enabled, public-key auth disabled, root login disabled, port 22, MaxAuthTries 20, and retain the active RSA host key identity for the first ANVIL boot. |
+
+| D019 | Accepted | Staged account created as `notmikee` UID/GID 1000 with `wheel`, `render`, `video`; use `useradd -M` to preserve shared home contents/ownership. |
+| D020 | Accepted | Sudo enabled for `wheel` through a dedicated validated drop-in; preserve passworded sudo. |
+| D021 | Accepted | Existing RSA SSH host key pair copied to staged root and fingerprint matched; configure that key explicitly to preserve the management host identity. |
