@@ -1,6 +1,6 @@
 # Headless Arch migration and reinstall plan
 
-Status: **in progress; staging root plus home/snapshots mounts are ready; package installation blocked until host-side `arch-install-scripts` is installed**.
+Status: **in progress; minimal packages installed in staged root; verify mountpoints and package database before configuring boot/network/SSH**.
 
 ## Goal
 
@@ -25,7 +25,7 @@ If privileged inspection confirms the layout and available space, create a new B
 3. Verify SSH from a second device and confirm the exact login method. Keep the existing SSH host keys and authorized access available to the new root through a secure local copy; never put secrets in Git or chat.
 4. Back up the current boot entries, loader configuration, fstab, NetworkManager profile (securely), SSH host keys and authorized access locally. Confirm the old root can still boot.
 5. **Completed:** create `@anvil-headless`; subvolume ID 261 is mounted at `/mnt/anvil`. No existing subvolume was renamed, overwritten or deleted.
-6. **Partially completed:** `@home` is mounted at `/mnt/anvil/home` and `@snapshots` at `/mnt/anvil/.snapshots`; both mounts were verified. The first `pacstrap` attempt stopped immediately with `command not found`, so no packages were installed. Install host-side `arch-install-scripts` (provides `pacstrap`, `arch-chroot`, `genfstab`) and verify those commands. Then run `pacstrap -K` for a minimal root including `base`, `linux`, `linux-lts`, `linux-firmware-intel`, `intel-ucode`, `btrfs-progs`, `networkmanager`, `wpa_supplicant`, `openssh`, `sudo`, `zsh`, `git`, `nano`, `iw`, `ethtool` and `pciutils`. **Do not mount the ESP at `/boot` during pacstrap**, because that would overwrite the existing system's kernel/initramfs names. No KDE/Plasma, SDDM, Xorg, Wayland desktop, Sunshine, audio stack or remote desktop.
+6. **Completed, pending verification:** `@home` and `@snapshots` were mounted into the staged root in the preceding step. Host-side `arch-install-scripts` was installed and `pacstrap -K` was run for a minimal root including `base`, `linux`, `linux-lts`, `linux-firmware-intel`, `intel-ucode`, `btrfs-progs`, `networkmanager`, `wpa_supplicant`, `openssh`, `sudo`, `zsh`, `git`, `nano`, `iw`, `ethtool` and `pciutils`. The supplied transcript shows all 181 packages installed and both standard/LTS initramfs images generated successfully. Two mirror timeout messages were followed by successful key/integrity checks. `sd-vconsole` default-value and Perl locale warnings are non-fatal configuration warnings. Verify the target package database and each mountpoint individually before continuing. The multi-path `findmnt` command in the transcript displayed no output, so do not assume those mounts are currently active. **Do not mount the ESP at `/boot` during pacstrap**, because that would overwrite the existing system's kernel/initramfs names. No KDE/Plasma, SDDM, Xorg, Wayland desktop, Sunshine, audio stack or remote desktop.
 7. Configure the new root's NetworkManager profile and SSH before boot. Ensure NetworkManager is enabled, Wi-Fi firmware is available, the correct interface can associate headlessly, DHCP and DNS work, and SSH starts on boot. Test the profile as far as possible without disconnecting the live host.
 8. Keep the ESP isolated from the existing `/boot` paths. Proposed new-root layout: mount the existing ESP at `/efi`, create `/efi/anvil`, and bind-mount `/efi/anvil` to `/boot` in the new root. This lets Arch kernel/mkinitcpio updates write only inside the dedicated `/anvil/` ESP directory. The systemd-boot entry will reference `/anvil/vmlinuz-linux` and `/anvil/initramfs-linux.img` (plus Intel microcode). Create the entry under `/efi/loader/entries/`; do not overwrite existing kernel/initramfs files, `arch.conf`, `arch-lts.conf`, or `loader.conf`. Do not format the ESP or reinstall systemd-boot. Confirm actual kernel preset paths before enabling this mount layout.
 9. Keep the existing Arch entry as the default. Use a one-shot selection for the first new-root boot so the next normal boot returns to the old default unless we explicitly promote the new entry after successful remote validation. The precise one-shot/boot-count procedure must be confirmed against the installed systemd-boot version and rehearsed; do not rely on an untested automatic rollback claim.
@@ -35,7 +35,7 @@ If privileged inspection confirms the layout and available space, create a new B
 
 ## Why this is preferred
 
-The existing disk has substantial reported free space, and the ESP has room for a second kernel/initramfs. A second Btrfs root can potentially be built without overwriting the running installation and can preserve the old root as rollback. The Btrfs layout and system-level Wi-Fi profile are now verified. The empty `@anvil-headless` staging subvolume has been created and mounted; no packages or boot files have been changed. Remaining conditions are driver/firmware verification, SSH identity/access setup, stable addressing, and a real recovery route. The user mentioned a possible spare 240 GB SSD, but its existence and health are unverified and it is not required for this plan.
+The existing disk has substantial reported free space, and the ESP has room for a second kernel/initramfs. A second Btrfs root can potentially be built without overwriting the running installation and can preserve the old root as rollback. The Btrfs layout and system-level Wi-Fi profile are verified. The `@anvil-headless` staging subvolume has been created and populated with the minimal package set; existing boot files remain untouched. Remaining conditions are target mount/fstab verification, timezone/locale/hostname/user setup, Wi-Fi and SSH identity/access setup, isolated boot-artifact staging, stable addressing, and a real recovery route. The user mentioned a possible spare 240 GB SSD, but its existence and health are unverified and it is not required for this plan.
 
 ## Stop conditions
 
@@ -170,3 +170,13 @@ The user identity is `notmikee`, UID/GID 1000, in `wheel`, with shell `/usr/bin/
 - `pacstrap` invocation returned `bash: pacstrap: command not found`; this is a missing host-side installation tool, not a failure of the staged Btrfs filesystem. No pacstrap operation began.
 - On the existing Arch host, install `arch-install-scripts` using `sudo pacman -S --needed arch-install-scripts`. Verify `command -v pacstrap arch-chroot genfstab` before retrying. Do not rerun the mount commands unnecessarily; check with `findmnt /mnt/anvil /mnt/anvil/home /mnt/anvil/.snapshots` first.
 - ArchWiki documents `arch-install-scripts` as the required tooling for bootstrapping from an existing Arch installation.
+
+
+## Minimal package installation result (2026-12-12)
+
+- Host-side `arch-install-scripts` installed; `pacstrap`, `arch-chroot`, and `genfstab` resolved under `/usr/bin`.
+- `pacstrap -K /mnt/anvil` ran with the intended base/headless package set. The transcript shows all 181 packages installed, both `linux` and `linux-lts` initramfs images generated successfully, and all 17 post-transaction hooks reached the final locale check.
+- Two download-timeout messages from one mirror for `diffutils` and `gpgme` were followed by successful key, integrity, conflict and disk-space checks. No package-integrity failure is shown.
+- Non-fatal warnings: missing `/etc/vconsole.conf` uses defaults; Perl reports `en_US.UTF-8` not generated yet. Configure these in the new root.
+- The transcript's `findmnt /mnt/anvil /mnt/anvil/home /mnt/anvil/.snapshots` displayed no output. Recheck each exact mountpoint separately before running `genfstab`; do not infer mount state from that multi-argument invocation.
+- The ESP was intentionally not mounted during pacstrap. Kernel and initramfs artifacts were generated under the staged root's own `/boot`; the existing ESP and current boot entries were not touched.
