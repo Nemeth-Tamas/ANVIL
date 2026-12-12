@@ -9,7 +9,7 @@
 | 2026-12-12 | M0 | Nimbus read-only preflight over SSH | PASS: CPU/RAM, disk, ESP, filesystem, UEFI/systemd-boot, services and network inventory collected |
 | 2026-12-12 | M0 | Independent SSH reachability | PASS: user ran the inventory from an active SSH session; current management path is Wi-Fi/DHCP |
 | 2026-12-12 | M0 | Privileged Btrfs subvolume enumeration | PASS: `@`, `@home`, `@snapshots`, and nested `var/lib/portables`, `var/lib/machines` identified |
-| 2026-12-12 | M0 | GitHub Actions bootstrap checks | PASS on initial repository seed; later docs-only commits pending their CI runs |
+| 2026-12-12 | M0 | GitHub Actions bootstrap checks | PASS on initial repository seed; latest pre-M1 documentation cleanup commit b381231 passed Bootstrap checks run #100. Application CI is added in M1. |
 | 2026-12-12 | M0 | NetworkManager Wi-Fi profile inspection | PASS: autoconnect enabled, unrestricted permissions, root-owned mode-600 system connection file; secret not displayed |
 | 2026-12-12 | M0 | Review fstab, Btrfs subvolumes, loader.conf and boot entries | PASS: existing root/home/snapshots mounts and systemd-boot entries inspected |
 | 2026-12-12 | M0 | Wi-Fi hardware and firmware identification | PASS: Intel AX201 PCI 8086:43f0, `iwlwifi`, Intel firmware package present |
@@ -21,7 +21,7 @@ Do not record sensitive host output here. Record only sanitized measurements and
 
 | 2026-12-12 | H0 | Create staged Btrfs subvolume | PASS: created `@anvil-headless` (subvolume ID 261), mounted at `/mnt/anvil`; existing roots and ESP untouched |
 | 2026-12-12 | H0 | Mount existing home and snapshots into staged root | PASS: `@home` at `/mnt/anvil/home` and `@snapshots` at `/mnt/anvil/.snapshots`; both verified with `findmnt` |
-| 2026-12-12 | H0 | Invoke `pacstrap` on Nimbus | BLOCKED: shell returned `pacstrap: command not found`; no package installation started |
+| 2026-12-12 | H0 | Invoke `pacstrap` on Nimbus | BLOCKED at first attempt; RESOLVED below: host-side arch-install-scripts was installed, then the full package installation completed successfully |
 | 2026-12-12 | H0 | Install host-side `arch-install-scripts` | PASS: `pacstrap`, `arch-chroot`, and `genfstab` resolved under `/usr/bin` |
 | 2026-12-12 | H0 | Minimal Arch package installation via `pacstrap -K` | PASS based on transcript: all 181 packages installed; both `linux` and `linux-lts` initramfs images generated successfully. Two mirror timeout messages were followed by package integrity checks passing; vconsole and locale warnings are configuration items, not fatal install errors |
 | 2026-12-12 | H0 | Verify staged root package database | PASS: `base`, `linux`, `linux-lts`, `linux-firmware-intel`, `networkmanager`, `wpa_supplicant`, and `openssh` all present at expected versions |
@@ -37,9 +37,9 @@ Do not record sensitive host output here. Record only sanitized measurements and
 | 2026-12-12 | H0 | Create staged account and primary group | PASS: `notmikee` UID/GID 1000, supplementary groups `wheel`, `render`, `video`; existing home ownership unchanged |
 | 2026-12-12 | H0 | Configure staged sudo | PASS: `%wheel ALL=(ALL:ALL) ALL`; `visudo -cf` validated main file and drop-in |
 | 2026-12-12 | H0 | Preserve SSH RSA host identity | PASS: existing RSA private/public host key copied locally with 0600/0644 permissions; fingerprints matched |
-| 2026-12-12 | H0 | Inspect staged sshd Include configuration | PARTIAL: main config includes `/etc/ssh/sshd_config.d/*.conf`; one drop-in contains `UsePAM yes`; exact filename/content and effective staged settings still need inspection |
-| 2026-12-12 | H0 | Inspect staged sshd main config and drop-ins | PARTIAL: main config includes `/etc/ssh/sshd_config.d/*.conf`; `99-archlinux.conf` contains `KbdInteractiveAuthentication no`, `UsePAM yes`, `PrintMotd no`; shell glob also displayed `20-systemd-userdb.conf`, omitted by `find -type f` (likely symlink; target not yet confirmed) |
-| 2026-12-12 | H0 | Staged `sshd -T` filtered inspection | INCONCLUSIVE: no matching output captured; unfiltered stdout/stderr and exit status required before configuration changes |
+| 2026-12-12 | H0 | Inspect staged sshd Include configuration | PARTIAL at inspection; RESOLVED below: the systemd drop-in symlink target was identified and the final policy was validated |
+| 2026-12-12 | H0 | Inspect staged sshd main config and drop-ins | PARTIAL at inspection; RESOLVED below: symlink target and effective configuration were subsequently checked |
+| 2026-12-12 | H0 | Staged `sshd -T` filtered inspection | INCONCLUSIVE at first attempt; RESOLVED below: case-sensitive filtering was corrected and the effective policy was verified |
 | 2026-12-12 | H0 | Resolve staged systemd SSH drop-in | PASS: `20-systemd-userdb.conf` is a symlink to `/usr/lib/systemd/sshd_config.d/20-systemd-userdb.conf` |
 | 2026-12-12 | H0 | Validate staged sshd baseline | PASS: `sshd -t` and `sshd -T` both exit 0; baseline differs from old host (MaxAuthTries 6, PermitRootLogin prohibit-password, PubkeyAuthentication yes); explicit ANVIL drop-in still required |
 | 2026-12-12 | H0 | Diagnose empty filtered sshd output | PASS: unfiltered output uses capitalized directive names; prior case-sensitive lowercase grep matched nothing |
@@ -47,9 +47,9 @@ Do not record sensitive host output here. Record only sanitized measurements and
 | 2026-12-12 | H0 | Migrate staged Wi-Fi profile | PASS: active `Nemeth_home_5G` profile copied byte-for-byte; root:root mode 600; autoconnect yes, IPv4 DHCP, unrestricted permissions |
 | 2026-12-12 | H0 | Enable staged network and SSH services | PASS: `NetworkManager.service` and `sshd.service` enabled; NM dispatcher and wait-online dependencies created |
 | 2026-12-12 | H0 | Staged account password status | PASS: `passwd -S notmikee` reports `P` (password set); hash not exposed |
-| 2026-12-12 | H0 | Staged default target inspection | NEEDS CHANGE: currently `graphical.target`; must set `multi-user.target` before first boot |
-| 2026-12-12 | H0 | Staged resolver inspection | PARTIAL: `/etc/resolv.conf` is a regular comments-only file; NetworkManager has no custom DNS override. Expect DHCP DNS to be written by NetworkManager on association; verify after first boot |
-| 2026-12-12 | H0 | Staged timesync and initramfs inspection | PARTIAL: systemd-timesyncd unit available; current initramfs listings show `fsck.btrfs` and Btrfs udev rule but no `btrfs.ko` path. Explicitly include Btrfs module and rebuild/verify both images before boot |
+| 2026-12-12 | H0 | Staged default target inspection | NEEDS CHANGE at inspection; RESOLVED below: multi-user.target was selected and verified |
+| 2026-12-12 | H0 | Staged resolver inspection | PARTIAL before first boot; RESOLVED below: NetworkManager obtained DNS configuration after association |
+| 2026-12-12 | H0 | Staged timesync and initramfs inspection | PARTIAL at inspection; RESOLVED below: timesync was enabled and Btrfs built-in support was verified in both kernels |
 | 2026-12-12 | H0 | Verify Btrfs root driver in both staged kernels | PASS: `btrfs` is built into `6.18.67-1-lts` and `7.3.8-arch1-1` per each `modules.builtin`; no separate module or initramfs injection required |
 | 2026-12-12 | H0 | Set staged default target | PASS: `systemctl --root=/mnt/anvil get-default` returns `multi-user.target` |
 | 2026-12-12 | H0 | Enable staged time synchronization | PASS: `systemd-timesyncd.service` enabled |
@@ -65,8 +65,8 @@ Do not record sensitive host output here. Record only sanitized measurements and
 | 2026-12-12 | H0 | First ANVIL boot | PASS: system reports Arch Linux, hostname `nimbus`, kernel `7.3.8-arch1-1`; `/` is Btrfs subvolume `@anvil-headless` |
 | 2026-12-12 | H0 | Independent SSH after first boot | PASS: fresh Windows SSH login to Nimbus DHCP reservation succeeded with password authentication; preserved RSA fingerprint matched the known host identity under the previous address; `sshd` active/listening on port 22 |
 | 2026-12-12 | H0 | First-boot system health | PASS: `systemctl --failed` returned zero loaded failed units; first-boot memory report approximately 496 MiB used and 7.0 GiB available |
-| 2026-12-12 | H0 | First-boot swap status | NEEDS CONFIGURATION: `free -h` reports Swap 0; old installation had 3.8 GiB zram. Configure and verify zram before heavy workloads |
-| 2026-12-12 | H0 | Shared zsh startup compatibility | COSMETIC: shared `.zshrc` references `fzf`, `zoxide`, `starship`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, absent from minimal root; login still succeeds. Resolve dependencies or guard optional init |
+| 2026-12-12 | H0 | First-boot swap status | NEEDS CONFIGURATION at first boot; RESOLVED below: 4 GiB zram was configured and verified after reboot |
+| 2026-12-12 | H0 | Shared zsh startup compatibility | COSMETIC at first boot; RESOLVED below: dependencies were installed and interactive initialization checks passed |
 | 2026-12-12 | M0 | Verify live `/efi` and `/boot` mounts, DNS, NTP, and persistent systemd-boot default | PASS: later live-host and boot-default validation rows |
 | 2026-12-12 | M0 | Boot old Arch via one-shot entry and return to ANVIL | WAIVED by explicit user decision; old Arch root was subsequently deleted |
 | 2026-12-12 | M0 | Live ANVIL mount verification over SSH | PASS: `/` is `@anvil-headless`; `/home` is shared `@home`; `/efi` is the ESP; `/boot` is the ESP `/anvil` bind mount |
@@ -74,10 +74,10 @@ Do not record sensitive host output here. Record only sanitized measurements and
 | 2026-12-12 | M0 | Live time synchronization | PASS: timezone `Europe/Budapest`; NTP active; system clock synchronized |
 | 2026-12-12 | M0 | Live default target and failed units | PASS: `multi-user.target`; `systemctl --failed` reports zero loaded failed units |
 | 2026-12-12 | M0 | Unprivileged bootloader status | EXPECTED PERMISSION LIMIT: `/efi` and `/boot` are mounted with restrictive FAT masks (`fmask=0077,dmask=0077`); unprivileged `bootctl status` cannot read ESP metadata. Repeat with `sudo`; do not loosen mount permissions |
-| 2026-12-12 | M0 | Live swap status | PENDING: no swap/zram active; restore zram before heavy jobs |
+| 2026-12-12 | M0 | Live swap status | PENDING at that checkpoint; RESOLVED below: zram-generator was configured and verified |
 | 2026-12-12 | M0 | Verify `bootctl status`/`bootctl list` as root | PASS: persistent default ANVIL entry verified; rollback portion waived by user |
 | 2026-12-12 | M0 | Configure zram-generator | PASS: `/dev/zram0` active as 4 GiB swap, zstd compression, priority 100; `swapon --show`, `zramctl`, and `free -h` verified; no swap used at test time |
-| 2026-12-12 | M0 | Inspect systemd-boot after ANVIL first boot | PASS: current entry `anvil.conf`; persistent default still `arch.conf`; user explicitly waives rollback testing and requests ANVIL as permanent system |
+| 2026-12-12 | M0 | Inspect systemd-boot after ANVIL first boot | PASS at that checkpoint: current entry ANVIL, persistent default still arch.conf; later set to anvil.conf and verified below |
 | 2026-12-12 | M0 | Set persistent systemd-boot default to `anvil.conf` and verify | PASS: privileged `bootctl status` reports ANVIL as default |
 | 2026-12-12 | M0 | Restore interactive Zsh packages and verify `.zshrc` initialization | PASS: all required packages installed; autosuggestions, syntax highlighting and completion checks all return 1 |
 | 2026-12-12 | M0 | One ordinary reboot using persistent ANVIL default | PASS: host returned over SSH with current entry `anvil.conf` |
@@ -95,3 +95,6 @@ Do not record sensitive host output here. Record only sanitized measurements and
 | 2026-12-12 | H0 | Remove legacy boot entries and artifacts | PASS: cleanup command completed; `arch.conf`, `arch-lts.conf`, old root-level kernel/initramfs images and Intel microcode removed; ANVIL `anvil.conf` and `/anvil/` artifacts retained |
 | 2026-12-12 | H0 | Preserve shared data | PASS by completed cleanup script: `@home` and `@snapshots` were not targeted for deletion |
 | 2026-12-12 | H0 | Close headless host migration | PASS: user confirms the complete cleanup sequence returned `CLEANUP COMPLETE`; no old-Arch rollback path remains by design |
+
+| 2026-12-12 | M1 | Rust formatting, Clippy, unit tests, release build, frontend build | PENDING: first Application checks workflow run will provide evidence; generated lockfiles will be committed after retrieval |
+| 2026-12-12 | M1 | Nimbus deployment, service hardening, loopback and browser/TLS boundary | NOT RUN: application code is not deployed; no service or network exposure changes have been made |

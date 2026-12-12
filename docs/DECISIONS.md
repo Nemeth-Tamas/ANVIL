@@ -38,3 +38,10 @@
 | D028 | Accepted | Preserve the existing shared Zsh configuration and restore its interactive tools (`fzf`, `zoxide`, `starship`, autosuggestions, syntax highlighting, completion definitions, and `bat`) rather than replacing the user's shell or dotfiles. |
 | D029 | Accepted | ANVIL is the permanent Nimbus OS. The user waived the old-Arch rollback test; after ANVIL survived an ordinary reboot and its persistent default was verified, the former Arch root and legacy boot entries/artifacts were intentionally removed. Do not treat the deleted root as a recovery option. |
 | D030 | Accepted | Preserve shared Btrfs subvolumes `@home` and `@snapshots` during final host cleanup. ANVIL root remains `@anvil-headless`; ANVIL boot artifacts remain isolated under ESP `/anvil/`. |
+
+| D031 | Accepted | M1 uses one Cargo package and one Rust service binary with responsibility-separated modules; do not create a multi-crate workspace before module boundaries justify it. |
+| D032 | Accepted | SQLite is embedded via bundled SQLite. Ordered SQL migrations are compiled into the binary and applied transactionally using PRAGMA user_version; no database daemon or ORM is needed for the foundation. |
+| D033 | Accepted | Operator authentication uses an Argon2id PHC password hash and a random 32-byte HMAC-SHA256 signing key provisioned outside Git. Sessions use an eight-hour HttpOnly, SameSite=Strict cookie, Secure by default; login attempts are capped at ten per minute per process. |
+| D034 | Accepted | The HTTP listener defaults to loopback. Remote browser access is blocked until a TLS reverse proxy and explicit trusted-LAN/WireGuard allowlist are configured; never expose the app port directly. |
+| D035 | Accepted | Run as dedicated system account anvil with no login shell. Binary/UI live under /opt/anvil, root-owned secrets under /etc/anvil/anvil.env, and private SQLite state under /var/lib/anvil (0700 directory, 0600 database on Unix). |
+| D036 | Accepted | The systemd template starts with a 512 MiB process memory ceiling and 64-task ceiling. These are application guardrails, not a substitute for M2 per-job resource enforcement. |

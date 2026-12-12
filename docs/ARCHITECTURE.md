@@ -18,11 +18,23 @@ Authenticated web/API service
      isolated, quota-bound workspace
 ```
 
-## Target host and stack (proposed)
+## Target host and stack
 
-Headless Arch Linux, Rust/Axum API and worker, SQLite, React/TypeScript static UI, server-sent events for job progress, systemd and cgroup v2 for resource enforcement. One service process while idle; expensive helpers are started on demand. No desktop environment, display manager, remote desktop, permanent VM, Kubernetes, external processing, or external storage dependency.
+Headless Arch Linux, one Rust/Axum service process, Tokio, embedded SQLite, React/TypeScript static UI, server-sent events for job progress, systemd and cgroup v2 for resource enforcement. Expensive helpers are started on demand. No desktop environment, display manager, remote desktop, permanent VM, Kubernetes, external processing, or external storage dependency.
 
 The headless Arch cutover and cleanup are complete. ANVIL is the persistent systemd-boot default, the former Arch root and legacy boot artifacts were removed with explicit user approval, and shared `@home` / `@snapshots` were preserved. SSH, live mount layout, Wi-Fi/DNS, NTP, zram, Zsh plugins and ordinary reboot were verified. The user explicitly waived old-root rollback testing; that root no longer exists. See [`HEADLESS_REINSTALL.md`](HEADLESS_REINSTALL.md) for the migration record. M0/H0 are closed; M1 is the active application-foundation milestone.
+
+## M1 application baseline
+
+M1 implements the web/API foundation only. Rescue, Forge, the job coordinator, SSE progress, and cgroup-managed workers are not implemented in this milestone.
+
+- One Cargo package and one service binary; modules are separated by responsibility rather than premature workspace crates.
+- Axum/Tokio serves the API and the built React/TypeScript frontend. Static files are served from web/dist; Node is a build-time dependency only, not a Nimbus runtime.
+- SQLite is embedded in the process via bundled SQLite. Ordered SQL files are compiled into the binary and applied transactionally using SQLite PRAGMA user_version. The database lives under the configured data directory; the service creates the directory as mode 0700 and the database as mode 0600 on Unix.
+- Operator credentials are provisioned out of band. The application requires an Argon2id PHC password hash and a random 32-byte HMAC session key; neither has a default. Sessions use an eight-hour HMAC-SHA256 signed cookie (HttpOnly, SameSite=Strict, Secure by default). Login is throttled to ten attempts per minute per process. No CORS policy is enabled.
+- Default listener is 127.0.0.1:8080; the systemd template pins loopback and Secure cookies. A TLS reverse proxy and explicit LAN/WireGuard allowlist are prerequisites before browser access from another device. Do not expose the application port directly.
+- Service account: anvil:anvil, system account with no login shell. Binary/UI under /opt/anvil, secrets in root-owned /etc/anvil/anvil.env, private state under /var/lib/anvil. The checked-in systemd unit is a template and has not been installed on Nimbus.
+- The service unit begins with a 512 MiB memory ceiling and 64-task ceiling. These are service-process guardrails, not the future heavy-job budget; M2 must add separately measured per-job cgroup and disk enforcement.
 
 ## Resource contract
 
