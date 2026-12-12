@@ -260,3 +260,12 @@ The user identity is `notmikee`, UID/GID 1000, in `wheel`, with shell `/usr/bin/
 - `systemd-timesyncd.service` unit is available; enable it in the staged root.
 - Staged `/etc/resolv.conf` is a regular 65-byte comments-only file. No NetworkManager `dns`, `rc-manager`, or `wifi.backend` overrides were found. Leave DNS dynamic rather than hard-coding a resolver; NetworkManager should populate resolver data from DHCP when the Wi-Fi connection activates. Verify `/etc/resolv.conf` after first boot.
 - mkinitcpio uses `HOOKS=(base systemd autodetect microcode modconf kms keyboard sd-vconsole block filesystems fsck)` and both kernel presets exist. The initial `lsinitcpio` grep found `fsck.btrfs` and `64-btrfs.rules` in each image but did not show a `btrfs.ko` kernel module. This is insufficient to prove the Btrfs root driver is available in initramfs. Explicitly set `MODULES=(btrfs)`, rebuild both presets, and confirm each resulting image contains the matching kernel-version `btrfs.ko*` before copying boot artifacts to the ESP.
+
+
+## Corrected Btrfs verification and headless target (2026-12-12)
+
+- Initial preflight incorrectly treated absence of `btrfs.ko` as missing support. Verified each kernel's `modules.builtin`: Btrfs is built into both `6.18.67-1-lts` and `7.3.8-arch1-1`. Do not add `MODULES=(btrfs)`; no initramfs rebuild was necessary for Btrfs.
+- Staged default target changed to `multi-user.target`.
+- Enabled `systemd-timesyncd.service`; it, `NetworkManager.service`, and `sshd.service` all report enabled.
+- Both kernels and their initramfs images already exist in staged `/boot`; ESP has not yet been modified.
+- Next: re-audit ESP/systemd-boot and artifact sizes, then copy both kernel variants and Intel microcode under ESP `/anvil/`; add separate ANVIL boot entries without changing existing Arch entries or persistent default. Add staged fstab mounts for ESP at `/efi` and bind `/efi/anvil` to `/boot`. Verify one-shot boot and physical recovery before any reboot.
