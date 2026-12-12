@@ -12,7 +12,9 @@
 | 2026-12-12 | M0 | GitHub Actions bootstrap checks | PASS on initial repository seed; later docs-only commits pending their CI runs |
 | 2026-12-12 | M0 | NetworkManager Wi-Fi profile inspection | PASS: autoconnect enabled, unrestricted permissions, root-owned mode-600 system connection file; secret not displayed |
 | 2026-12-12 | M0 | Review fstab, Btrfs subvolumes, loader.conf and boot entries | PASS: existing root/home/snapshots mounts and systemd-boot entries inspected |
-| Pending | M0 | Verify Wi-Fi chipset/driver/firmware, boot artifacts, SSH/user settings and DHCP reservation | NOT RUN |
+| 2026-12-12 | M0 | Wi-Fi hardware and firmware identification | PASS: Intel AX201 PCI 8086:43f0, `iwlwifi`, Intel firmware package present |
+| 2026-12-12 | M0 | DHCP reservation | PASS: user confirms reservation for Nimbus; address/MAC intentionally not stored in repository |
+| Pending | M0 | Privileged `/boot` artifact listing, `bootctl list`, effective SSH settings and wireless supplicant check | NOT RUN |
 | Pending | H0 | Staged headless root build, boot, SSH, reboot, and rollback tests on Nimbus | NOT RUN |
 
 Do not record sensitive host output here. Record only sanitized measurements and concise test results. Never commit network credentials, MAC addresses, IP configuration, UUIDs/PARTUUIDs, SSH keys, or machine-specific reports.
