@@ -1,6 +1,6 @@
 # Headless Arch migration and reinstall plan
 
-Status: **in progress; minimal packages installed in staged root; verify mountpoints and package database before configuring boot/network/SSH**.
+Status: **in progress; minimal packages installed, fstab written, timezone/locale/hostname configured; user and SSH identity audit next**.
 
 ## Goal
 
@@ -194,3 +194,12 @@ The user identity is `notmikee`, UID/GID 1000, in `wheel`, with shell `/usr/bin/
 - `genfstab -U /mnt/anvil` preview contains exactly the expected Btrfs mounts: `/` → `@anvil-headless`, `/home` → `@home`, and `/.snapshots` → `@snapshots`.
 - The ESP is correctly absent because it is not mounted in the staged root yet. The staged `/etc/fstab` currently contains only the generated Arch header, ready to be populated.
 - Next write the generated fstab and configure `Europe/Budapest`, `en_US.UTF-8`, and hostname `nimbus`. Then inspect home ownership, group IDs and current SSH effective settings before creating the account and transferring authentication material.
+
+
+## Base system configuration completed (2026-12-12)
+
+- Generated `/mnt/anvil/etc/fstab` successfully with exactly three Btrfs entries: `/` → `@anvil-headless`, `/home` → `@home`, and `/.snapshots` → `@snapshots`. No ESP entry was added.
+- Configured `/mnt/anvil/etc/localtime` to `/usr/share/zoneinfo/Europe/Budapest`.
+- Enabled `en_US.UTF-8 UTF-8` in the staged `/etc/locale.gen`, ran `locale-gen` successfully, and wrote `LANG=en_US.UTF-8` to `/etc/locale.conf`.
+- Set staged hostname to `nimbus` and populated `/etc/hosts`.
+- Next: read-only audit of existing `/home/notmikee` ownership and SSH directory metadata, old host's effective sshd configuration and host-key metadata, and group IDs in the old/new roots. Then create matching account and arrange SSH authentication without exposing secrets. ESP remains unmounted and no boot files were changed.
