@@ -43,3 +43,6 @@ Do not record sensitive host output here. Record only sanitized measurements and
 | 2026-12-12 | H0 | Resolve staged systemd SSH drop-in | PASS: `20-systemd-userdb.conf` is a symlink to `/usr/lib/systemd/sshd_config.d/20-systemd-userdb.conf` |
 | 2026-12-12 | H0 | Validate staged sshd baseline | PASS: `sshd -t` and `sshd -T` both exit 0; baseline differs from old host (MaxAuthTries 6, PermitRootLogin prohibit-password, PubkeyAuthentication yes); explicit ANVIL drop-in still required |
 | 2026-12-12 | H0 | Diagnose empty filtered sshd output | PASS: unfiltered output uses capitalized directive names; prior case-sensitive lowercase grep matched nothing |
+| 2026-12-12 | H0 | Configure staged SSH policy | PASS: `sshd -t` exit 0; `sshd -T` confirms port 22, RSA-only HostKey, MaxAuthTries 20, PermitRootLogin no, PubkeyAuthentication no, PasswordAuthentication yes, KbdInteractiveAuthentication no, UsePAM yes |
+| 2026-12-12 | H0 | Migrate staged Wi-Fi profile | PASS: active `Nemeth_home_5G` profile copied byte-for-byte; root:root mode 600; autoconnect yes, IPv4 DHCP, unrestricted permissions |
+| 2026-12-12 | H0 | Enable staged network and SSH services | PASS: `NetworkManager.service` and `sshd.service` enabled; NM dispatcher and wait-online dependencies created |
