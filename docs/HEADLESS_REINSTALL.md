@@ -203,3 +203,13 @@ The user identity is `notmikee`, UID/GID 1000, in `wheel`, with shell `/usr/bin/
 - Enabled `en_US.UTF-8 UTF-8` in the staged `/etc/locale.gen`, ran `locale-gen` successfully, and wrote `LANG=en_US.UTF-8` to `/etc/locale.conf`.
 - Set staged hostname to `nimbus` and populated `/etc/hosts`.
 - Next: read-only audit of existing `/home/notmikee` ownership and SSH directory metadata, old host's effective sshd configuration and host-key metadata, and group IDs in the old/new roots. Then create matching account and arrange SSH authentication without exposing secrets. ESP remains unmounted and no boot files were changed.
+
+
+## Existing account and SSH audit (2026-12-12)
+
+- Existing account: `notmikee`, UID/GID 1000, shell `/usr/bin/zsh`; supplementary groups: `wheel` 998, `render` 987, `video` 983.
+- Shared `/home/notmikee` is owned by UID:GID 1000:1000, mode 0700. No `.ssh` directory exists; current SSH access is password-based.
+- Existing sshd effective configuration: port 22, `PermitRootLogin no`, `PasswordAuthentication yes`, `PubkeyAuthentication no`, `UsePAM yes`, `MaxAuthTries 20`; effective HostKey list includes `/etc/ssh/ssh_host_rsa_key` only.
+- Existing host contains RSA, ECDSA, Ed25519 and MLDSA+Ed25519 host-key pairs (private mode 0600, public mode 0644). Target root currently has no SSH host keys. Preserve the active RSA key in the new root to avoid changing the server identity; other key pairs can also be copied for later use, but configure RSA as the active host key initially to match the old server.
+- Target already has `wheel` GID 998, `render` GID 987 and `video` GID 983. It has no GID 1000 primary group or `notmikee` user.
+- Next: create `notmikee` primary group GID 1000 and user UID 1000 with supplementary groups `wheel,render,video`, using `useradd -M` so the existing shared home is neither recreated nor chowned. Enable standard passworded sudo for `%wheel`. Set the account password interactively (use the current SSH password if continuity is desired; never paste it into chat). Copy existing SSH host keys locally, mode-preserving, and explicitly configure the RSA host key plus password-based login. Inspect target sshd Include handling before selecting a drop-in.
