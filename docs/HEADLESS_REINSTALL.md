@@ -223,3 +223,12 @@ The user identity is `notmikee`, UID/GID 1000, in `wheel`, with shell `/usr/bin/
 - New `sshd_config` includes `/etc/ssh/sshd_config.d/*.conf`; the inspection found one drop-in directive `UsePAM yes`. Need inspect exact drop-in filename/content and effective settings before adding an early `00-anvil.conf`.
 - Password command was given separately but is not present in the submitted output; do not assume the account password has been set. Run `sudo arch-chroot /mnt/anvil passwd notmikee` interactively if not already completed.
 - Next: set/confirm password, inspect drop-in list, configure staged sshd to match existing port 22/password auth/PAM/MaxAuthTries 20/root-login disabled/public-key auth disabled, validate with `sshd -t` and `sshd -T`. Then copy the NetworkManager Wi-Fi profile securely and enable services.
+
+
+## Staged SSH configuration inspection (2026-12-12)
+
+- Main staged `sshd_config` includes `/etc/ssh/sshd_config.d/*.conf` at the top. Other active directives shown in the main file are `AuthorizedKeysFile .ssh/authorized_keys` and the SFTP subsystem.
+- The regular-file listing showed `99-archlinux.conf`, whose content sets `KbdInteractiveAuthentication no`, `UsePAM yes`, and `PrintMotd no`.
+- The shell glob also displayed `20-systemd-userdb.conf`, containing `AuthorizedKeysCommand /usr/bin/userdbctl ssh-authorized-keys %u` and its root command user. It was omitted from `find -type f`; likely a symlink, but confirm with `ls -la` and `readlink -f`.
+- The filtered `arch-chroot ... sshd -T | grep ...` produced no matching output. This is not a pass. Run `sshd -t` and unfiltered `sshd -T -f /etc/ssh/sshd_config` inside the staged root, capturing stderr and exit status. Do not mask errors with grep.
+- Once parsing succeeds, add `00-anvil.conf` so its values are read before Arch's `99-archlinux.conf`: port 22, explicit RSA HostKey, root login disabled, MaxAuthTries 20, password authentication enabled, public-key authentication disabled, keyboard-interactive disabled, PAM enabled.
