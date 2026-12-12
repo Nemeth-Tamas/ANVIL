@@ -48,6 +48,10 @@ jobs:
         working-directory: web
         run: npm ci
 
+      - name: Audit frontend dependencies
+        working-directory: web
+        run: npm audit --audit-level=high
+
       - name: Build static frontend
         working-directory: web
         run: npm run build
@@ -61,3 +65,30 @@ jobs:
             Cargo.lock
             web/package-lock.json
           if-no-files-found: warn
+
+  commit-lockfiles:
+    needs: application
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download generated lockfiles
+        uses: actions/download-artifact@v4
+        with:
+          name: anvil-lockfiles
+          path: .
+
+      - name: Commit first-run lockfiles
+        run: |
+          git add Cargo.lock web/package-lock.json
+          if git diff --cached --quiet; then
+            echo "Dependency lockfiles are already committed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "build: pin Rust and frontend dependency lockfiles"
+          git push origin HEAD:master
