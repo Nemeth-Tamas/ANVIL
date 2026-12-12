@@ -4,9 +4,9 @@ Work one milestone at a time. A milestone passes only after its acceptance evide
 
 | ID | State | Deliverable / acceptance gate |
 |---|---|---|
-| M0 | Active — base OS closeout | First boot, ordinary reboot, independent SSH, root/home/ESP/boot mounts, Wi-Fi/DNS, NTP, zero failed units, 4 GiB zram and Zsh package installation PASS. User waives rollback; verify/set ANVIL persistent default and verify interactive Zsh plugins. |
-| H0 | First boot, mounts, network, time and zram PASS; closeout pending | Minimal headless Arch booted; SSH independently verified; root/home and isolated EFI mounts correct; Wi-Fi/DNS and NTP healthy; zero failed units; 4 GiB zram active. Set/verify persistent default and verify interactive Zsh plugins. No rollback test requested; no GUI/monitor/USB. |
-| M1 | Planned | Minimal Rust service, health endpoint, authenticated access boundary, SQLite migrations, static UI shell; smoke tests and reproducible build. |
+| M0 | **Complete** | First boot, independent SSH, correct root/home/ESP/boot mounts, Wi-Fi/DNS, NTP, zero failed units, 4 GiB zram, ordinary reboot, persistent ANVIL default, Zsh package installation and interactive plugin checks PASS. |
+| H0 | **Complete** | Minimal headless Arch booted and survived ordinary reboot; SSH, root/home and isolated EFI mounts, Wi-Fi/DNS, NTP, zero failed units, 4 GiB zram and Zsh verified. User-approved removal of old root and legacy boot artifacts completed; shared home/snapshots preserved. No GUI/monitor/USB. |
+| M1 | **Active** | Minimal Rust service, health endpoint, authenticated access boundary, SQLite migrations, static UI shell; smoke tests and reproducible build. |
 | M2 | Planned | Shared exclusive job runner, bounded workspaces, hard resource limits, cancellation, restart reconciliation; concurrent claim, memory pressure and disk rejection tests. |
 | M3 | Planned | Rescue streamed upload, hash, format identification, metadata, bounded hex/text inspection; synthetic fixtures and safe download/delete. |
 | M4 | Planned | ZIP and OOXML diagnostics and recoverable-member extraction; integrity report, no original modification, malicious archive rejection. |
