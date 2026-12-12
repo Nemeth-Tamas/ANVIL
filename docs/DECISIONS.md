@@ -18,3 +18,6 @@
 
 | D013 | Accepted | Nimbus Wi-Fi hardware is Intel AX201 (PCI 8086:43f0), driven by `iwlwifi`; current host has `linux-firmware-intel`. New root must include the firmware and a working NetworkManager Wi-Fi supplicant. |
 | D014 | Accepted | User confirms a DHCP reservation for Nimbus. Do not store its LAN address or MAC address in the public repository. |
+
+| D015 | Accepted | Staged root subvolume `@anvil-headless` was created as Btrfs subvolume ID 261 and mounted at `/mnt/anvil`; existing root, home, snapshots and ESP were left intact. |
+| D016 | Accepted | During initial `pacstrap`, do not mount the shared ESP at the new root's `/boot`. Use a dedicated ESP namespace for ANVIL kernel/initramfs files so package installation and updates cannot overwrite the existing Arch boot artifacts. |
