@@ -22,7 +22,7 @@ Authenticated web/API service
 
 Headless Arch Linux, Rust/Axum API and worker, SQLite, React/TypeScript static UI, server-sent events for job progress, systemd and cgroup v2 for resource enforcement. One service process while idle; expensive helpers are started on demand. No desktop environment, display manager, remote desktop, permanent VM, Kubernetes, external processing, or external storage dependency.
 
-The headless Arch cutover has completed: ANVIL booted from the isolated Btrfs root and independent SSH, live mount layout, Wi-Fi/DNS, NTP and zero failed units were verified. The user waives an old-root rollback test. See [`HEADLESS_REINSTALL.md`](HEADLESS_REINSTALL.md) for the migration record; M0 closeout is now persistent boot-default selection, Zsh restoration and one normal reboot.
+The headless Arch cutover and cleanup are complete. ANVIL is the persistent systemd-boot default, the former Arch root and legacy boot artifacts were removed with explicit user approval, and shared `@home` / `@snapshots` were preserved. SSH, live mount layout, Wi-Fi/DNS, NTP, zram, Zsh plugins and ordinary reboot were verified. The user explicitly waived old-root rollback testing; that root no longer exists. See [`HEADLESS_REINSTALL.md`](HEADLESS_REINSTALL.md) for the migration record. M0/H0 are closed; M1 is the active application-foundation milestone.
 
 ## Resource contract
 
