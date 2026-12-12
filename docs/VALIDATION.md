@@ -20,6 +20,9 @@
 Do not record sensitive host output here. Record only sanitized measurements and concise test results. Never commit network credentials, MAC addresses, IP configuration, UUIDs/PARTUUIDs, SSH keys, or machine-specific reports.
 
 | 2026-12-12 | H0 | Create staged Btrfs subvolume | PASS: created `@anvil-headless` (subvolume ID 261), mounted at `/mnt/anvil`; existing roots and ESP untouched |
+| 2026-12-12 | H0 | Mount existing home and snapshots into staged root | PASS: `@home` at `/mnt/anvil/home` and `@snapshots` at `/mnt/anvil/.snapshots`; both verified with `findmnt` |
+| 2026-12-12 | H0 | Invoke `pacstrap` on Nimbus | BLOCKED: shell returned `pacstrap: command not found`; no package installation started |
+| Pending | H0 | Install host-side `arch-install-scripts` and verify `pacstrap` availability | NOT RUN |
 | Pending | H0 | Minimal Arch package installation via pacstrap | NOT RUN |
 | Pending | H0 | New-root network/SSH configuration and boot artifact isolation | NOT RUN |
 | Pending | H0 | First boot, independent SSH verification and rollback test | NOT RUN |
