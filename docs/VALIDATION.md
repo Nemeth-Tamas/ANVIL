@@ -76,3 +76,8 @@ Do not record sensitive host output here. Record only sanitized measurements and
 | 2026-12-12 | M0 | Unprivileged bootloader status | EXPECTED PERMISSION LIMIT: `/efi` and `/boot` are mounted with restrictive FAT masks (`fmask=0077,dmask=0077`); unprivileged `bootctl status` cannot read ESP metadata. Repeat with `sudo`; do not loosen mount permissions |
 | 2026-12-12 | M0 | Live swap status | PENDING: no swap/zram active; restore zram before heavy jobs |
 | Pending | M0 | Verify `bootctl status`/`bootctl list` as root, then one-shot rollback to original Arch and return to ANVIL | NOT RUN |
+| 2026-12-12 | M0 | Configure zram-generator | PASS: `/dev/zram0` active as 4 GiB swap, zstd compression, priority 100; `swapon --show`, `zramctl`, and `free -h` verified; no swap used at test time |
+| 2026-12-12 | M0 | Inspect systemd-boot after ANVIL first boot | PASS: current entry `anvil.conf`; persistent default still `arch.conf`; user explicitly waives rollback testing and requests ANVIL as permanent system |
+| Pending | M0 | Set persistent systemd-boot default to `anvil.conf` and verify | NOT RUN |
+| Pending | M0 | Restore interactive Zsh packages and verify `.zshrc` initialization | NOT RUN; desired packages: fzf, zoxide, starship, zsh-autosuggestions, zsh-syntax-highlighting, zsh-completions, bat |
+| Pending | M0 | One ordinary reboot using persistent ANVIL default | NOT RUN |
