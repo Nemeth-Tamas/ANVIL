@@ -34,3 +34,7 @@ Do not record sensitive host output here. Record only sanitized measurements and
 | 2026-12-12 | H0 | Audit existing user and shared home | PASS: `notmikee` UID/GID 1000; supplementary `wheel` 998, `render` 987, `video` 983; home owner 1000:1000 mode 700; no `.ssh` directory |
 | 2026-12-12 | H0 | Audit current sshd effective configuration and key metadata | PASS: port 22, password auth yes, public-key auth no, root login no, PAM yes, MaxAuthTries 20; RSA host key active; RSA/ECDSA/Ed25519/MLDSA key files exist |
 | 2026-12-12 | H0 | Audit target account/groups/host keys | PASS: target has wheel 998, render 987, video 983; no GID 1000 group, no notmikee user, no SSH host keys |
+| 2026-12-12 | H0 | Create staged account and primary group | PASS: `notmikee` UID/GID 1000, supplementary groups `wheel`, `render`, `video`; existing home ownership unchanged |
+| 2026-12-12 | H0 | Configure staged sudo | PASS: `%wheel ALL=(ALL:ALL) ALL`; `visudo -cf` validated main file and drop-in |
+| 2026-12-12 | H0 | Preserve SSH RSA host identity | PASS: existing RSA private/public host key copied locally with 0600/0644 permissions; fingerprints matched |
+| 2026-12-12 | H0 | Inspect staged sshd Include configuration | PARTIAL: main config includes `/etc/ssh/sshd_config.d/*.conf`; one drop-in contains `UsePAM yes`; exact filename/content and effective staged settings still need inspection |
