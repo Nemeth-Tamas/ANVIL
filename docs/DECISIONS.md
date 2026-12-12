@@ -21,3 +21,6 @@
 
 | D015 | Accepted | Staged root subvolume `@anvil-headless` was created as Btrfs subvolume ID 261 and mounted at `/mnt/anvil`; existing root, home, snapshots and ESP were left intact. |
 | D016 | Accepted | During initial `pacstrap`, do not mount the shared ESP at the new root's `/boot`. Use a dedicated ESP namespace for ANVIL kernel/initramfs files so package installation and updates cannot overwrite the existing Arch boot artifacts. |
+
+| D017 | Accepted | Reuse existing shared `/home/notmikee` without changing ownership; recreate account as UID/GID 1000 with `wheel`, `render`, `video` supplementary groups. |
+| D018 | Accepted | Preserve current SSH management compatibility: password auth enabled, public-key auth disabled, root login disabled, port 22, MaxAuthTries 20, and retain the active RSA host key identity for the first ANVIL boot. |
