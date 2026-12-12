@@ -19,13 +19,12 @@
 
 ## Headless host migration safety
 
-- The intended final Nimbus host is headless. Do not equate that with immediately uninstalling the current desktop packages.
-- Prefer a staged, reversible replacement root built from the currently running Arch installation, if the verified disk layout supports it. A separate Btrfs subvolume is the leading candidate, not an assumption.
-- Before any boot, partition, filesystem, network, SSH, or service change, inspect the live layout and establish a verified recovery route from a second device.
-- Preserve the existing root, boot files, bootloader entry, network configuration, SSH access, and user access until the new headless root has booted and remote access has been independently verified.
-- Never format a disk, repartition, delete the old root, overwrite the existing EFI System Partition contents, disable SSH, change the management IP, or reboot remotely without explicit user approval and a documented rollback.
-- Do not assume systemd-boot, UEFI, Btrfs subvolume names, mountpoints, interface names, static IP, gateway, or free space from prior chat context. Verify each on Nimbus.
-- A headless cutover must include a tested boot-selection and rollback procedure. If reliable unattended rollback cannot be demonstrated, do not perform a remote cutover.
+- The headless migration is COMPLETE. Nimbus boots the minimal ANVIL Arch root from Btrfs subvolume `@anvil-headless`; systemd-boot persistent default is `anvil.conf`.
+- The former Arch root `@`, its nested `var/lib/portables` and `var/lib/machines` subvolumes, legacy `arch.conf` / `arch-lts.conf` entries, and old root-level kernel/initramfs artifacts were intentionally removed with the user's explicit approval after ANVIL survived an ordinary reboot. Do not refer to the old Arch root as a rollback option; it no longer exists.
+- Shared Btrfs subvolumes `@home` and `@snapshots` were preserved. ANVIL boot artifacts remain isolated under ESP `/anvil/`; the ESP and systemd-boot installation remain in place.
+- For future boot, filesystem, network, SSH, or service changes, inspect the current live layout and maintain an independently verified recovery route. Do not assume systemd-boot, Btrfs subvolume names, mountpoints, interface names, IP, gateway, or free space from old chat context; verify on Nimbus.
+- Never format, repartition, delete retained data, overwrite the ESP bootloader, disable SSH, or change the management path without explicit user approval and a concrete recovery plan.
+- The user explicitly waived an old-Arch rollback test. Do not reopen that gate or suggest restoring the deleted root. Future changes need their own proportionate validation and recovery plan.
 
 ## Implementation constraints
 
