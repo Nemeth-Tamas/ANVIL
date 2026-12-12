@@ -4,8 +4,8 @@ Work one milestone at a time. A milestone passes only after its acceptance evide
 
 | ID | State | Deliverable / acceptance gate |
 |---|---|---|
-| M0 | Active | Nimbus inventory and recovery gate. Hardware, disk, Btrfs, ESP, Wi-Fi profile, DHCP reservation and existing SSH policy inspected; confirm staged SSH/Wi-Fi readiness and practical recovery before first boot. |
-| H0 | Staging in progress; first boot blocked by M0 | Minimal Arch root staged in Btrfs subvolume; configure SSH/Wi-Fi and isolated boot artifacts. First-boot acceptance still requires independent SSH verification and tested recovery to old root; no USB, monitor, or GUI. |
+| M0 | Active | Nimbus inventory and recovery gate. Staged headless Arch, SSH, Wi-Fi, DHCP reservation, built-in Btrfs support and services verified; isolate EFI entries and confirm physical recovery before one-shot first boot. |
+| H0 | Staging in progress; EFI preparation next | Minimal Arch root, SSH, Wi-Fi, headless target and time sync configured. Isolated ESP artifacts/entries next; first-boot acceptance requires independent SSH verification and rollback to old root; no USB, monitor, or GUI. |
 | M1 | Planned | Minimal Rust service, health endpoint, authenticated access boundary, SQLite migrations, static UI shell; smoke tests and reproducible build. |
 | M2 | Planned | Shared exclusive job runner, bounded workspaces, hard resource limits, cancellation, restart reconciliation; concurrent claim, memory pressure and disk rejection tests. |
 | M3 | Planned | Rescue streamed upload, hash, format identification, metadata, bounded hex/text inspection; synthetic fixtures and safe download/delete. |
