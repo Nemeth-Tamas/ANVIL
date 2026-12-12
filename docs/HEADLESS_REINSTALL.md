@@ -1,6 +1,6 @@
 # Headless Arch migration and reinstall plan
 
-Status: **in progress; minimal packages, fstab, locale/timezone/hostname, user and sudo configured; SSH and Wi-Fi configuration next**.
+Status: **in progress; minimal Arch root, account/sudo, SSH policy and Wi-Fi profile configured; isolated boot and recovery validation next**.
 
 ## Goal
 
@@ -241,3 +241,13 @@ The user identity is `notmikee`, UID/GID 1000, in `wheel`, with shell `/usr/bin/
 - Current staged effective baseline: port 22, MaxAuthTries 6, PermitRootLogin prohibit-password, PubkeyAuthentication yes, PasswordAuthentication yes, KbdInteractiveAuthentication no, UsePAM yes. It also lists default host key paths for RSA, ECDSA, Ed25519 and MLDSA+Ed25519; only the RSA private/public pair has been copied so far.
 - The previous grep produced no output because the `sshd -T` output in this environment has capitalized directive names. Use `grep -iE` or inspect with `awk tolower($1)`.
 - Next create `00-anvil.conf` (lexically before the package drop-ins) to set port 22, RSA HostKey only, `PermitRootLogin no`, `MaxAuthTries 20`, `PasswordAuthentication yes`, `PubkeyAuthentication no`, `KbdInteractiveAuthentication no`, and `UsePAM yes`; then re-run syntax/effective validation.
+
+
+## SSH and Wi-Fi staged configuration complete (2026-12-12)
+
+- Added `/mnt/anvil/etc/ssh/sshd_config.d/00-anvil.conf` with port 22, RSA-only host key, `PermitRootLogin no`, `MaxAuthTries 20`, `PasswordAuthentication yes`, `PubkeyAuthentication no`, `KbdInteractiveAuthentication no`, and `UsePAM yes`.
+- Staged SSH syntax validation passed. Effective `sshd -T` output exactly confirmed the intended settings and one HostKey path (`/etc/ssh/ssh_host_rsa_key`).
+- Active host Wi-Fi profile `Nemeth_home_5G` was identified on `wlo1`; autoconnect yes, IPv4 method auto (DHCP), permissions unrestricted. The matching root-owned mode-600 NetworkManager profile was copied byte-for-byte into the staged root. Secret was not displayed.
+- Enabled `NetworkManager.service` and `sshd.service` in the staged root; systemd created the NetworkManager dispatcher and wait-online dependencies. This does not start/alter services on the currently running old root.
+- Resolver file in staged root is a regular file, 65 bytes, dated Oct 12 2025; contents have not yet been inspected. Inspect nameserver/search lines with values redacted. Also inspect target NetworkManager DNS manager config and decide whether NetworkManager should manage `/etc/resolv.conf` or use a runtime symlink.
+- Next read-only checks: target default systemd target, password status, resolver file sanitized, NetworkManager config, systemd-timesyncd availability, mkinitcpio config/presets and initramfs contents (confirm Btrfs support). Then prepare isolated ESP staging and boot entry.
