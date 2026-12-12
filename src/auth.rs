@@ -41,7 +41,8 @@ pub struct AuthState {
 
 impl AuthState {
     pub fn new(password_hash: String, session_key_hex: &str, cookie_secure: bool) -> Result<Self> {
-        let parsed = PasswordHash::new(&password_hash).context("invalid ANVIL_PASSWORD_HASH")?;
+        let parsed = PasswordHash::new(&password_hash)
+            .map_err(|error| anyhow::anyhow!("invalid ANVIL_PASSWORD_HASH: {error}"))?;
         if parsed.algorithm.as_str() != "argon2id" {
             bail!("ANVIL_PASSWORD_HASH must use Argon2id");
         }

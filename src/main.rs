@@ -56,7 +56,9 @@ fn hash_password() -> Result<()> {
     }
 
     let salt = SaltString::generate(&mut OsRng);
-    let hash = Argon2::default().hash_password(password.as_bytes(), &salt)?;
+    let hash = Argon2::default()
+        .hash_password(password.as_bytes(), &salt)
+        .map_err(|error| anyhow::anyhow!("failed to hash password: {error}"))?;
     println!("{hash}");
     Ok(())
 }
