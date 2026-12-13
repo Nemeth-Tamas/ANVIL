@@ -7,7 +7,7 @@ Work one milestone at a time. A milestone passes only after its acceptance evide
 | M0 | **Complete** | First boot, independent SSH, correct root/home/ESP/boot mounts, Wi-Fi/DNS, NTP, zero failed units, 4 GiB zram, ordinary reboot, persistent ANVIL default, Zsh package installation and interactive plugin checks PASS. |
 | H0 | **Complete** | Minimal headless Arch booted and survived ordinary reboot; SSH, root/home and isolated EFI mounts, Wi-Fi/DNS, NTP, zero failed units, 4 GiB zram and Zsh verified. User-approved removal of old root and legacy boot artifacts completed; shared home/snapshots preserved. No GUI/monitor/USB. |
 | M1 | **Complete** | Rust/Axum service, public health endpoint, Argon2id/HMAC session boundary, SQLite v1 migration, React/TypeScript static UI, systemd template, automated tests, locked reproducible build and CI validation. Nimbus deployment remains M11 acceptance. |
-| M2 | **Active** | Shared exclusive job runner, bounded workspaces, hard resource limits, cancellation, restart reconciliation; concurrent claim, memory pressure and disk rejection tests. |
+| M2 | **Paused — not accepted** | Shared exclusive job runner, bounded workspaces, hard resource limits, cancellation, restart reconciliation; concurrent claim, memory pressure and disk rejection tests. |
 | M3 | Planned | Rescue streamed upload, hash, format identification, metadata, bounded hex/text inspection; synthetic fixtures and safe download/delete. |
 | M4 | Planned | ZIP and OOXML diagnostics and recoverable-member extraction; integrity report, no original modification, malicious archive rejection. |
 | M5 | Planned | Synthetic corruption generator and recovery regression suite; known expected recoveries and partial/failure cases. |

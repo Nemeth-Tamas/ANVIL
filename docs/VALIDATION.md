@@ -122,3 +122,7 @@ Do not record sensitive host output here. Record only sanitized measurements and
 
 | 2026-12-13 | M2 | Slice 1 CI on 5aad75e | PASS: Application checks #13 and Bootstrap checks #113 completed successfully. |
 | 2026-12-13 | M2 | Full runnable synthetic coordinator | IMPLEMENTED; CI pending. Tests added for capacity rejection, bounded queue, instance lock, worker failure before claim, fenced completion, protected job routes, real systemd isolation, tmpfs ENOSPC, cgroup memory pressure, cancellation and restart reconciliation. Real Nimbus job execution not yet run. |
+
+| 2026-12-13 | M2 | Application checks #14 on 2cf2e0a | FAIL: rustfmt; corrected in 114b0376. |
+| 2026-12-13 | M2 | Application checks #15 on 114b0376 | PARTIAL / FAIL: formatting, Clippy, Rust tests and release build passed; real systemd worker isolation failed with worker start dependency errors. Frontend stages skipped. M2 remains unaccepted. Bootstrap #115 passed. |
+| 2026-12-13 | deploy | Safe uninstall recipe | IMPLEMENTED; real host execution pending. Stop/disable app and socket, stop worker instances, remove installed runtime only. Preserve database, credentials, accounts, packages, source and OS. Development paused at operator request. |

@@ -34,6 +34,8 @@ jobs:
         run: |
           just --list
           just --dry-run buildinstall | bash -n
+          just --dry-run uninstall | bash -n
+          bash -n scripts/uninstall.sh
 
       - name: Check Rust formatting
         run: cargo fmt --all -- --check

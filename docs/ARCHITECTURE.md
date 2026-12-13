@@ -2,7 +2,7 @@
 
 ## Scope
 
-ANVIL is an internal, single-operator service-engineering appliance on Nimbus. Rescue and Forge are modules within one application, with one job coordinator. They are not separate always-running compute platforms.
+ANVIL is an internal, single-operator service-engineering appliance originally deployed on Nimbus; host allocation is paused while Nimbus is repurposed. Rescue and Forge are modules within one application, with one job coordinator. They are not separate always-running compute platforms.
 
 ```text
 Browser (trusted LAN / WireGuard)
@@ -22,7 +22,7 @@ Authenticated web/API service
 
 Headless Arch Linux, one Rust/Axum service process, Tokio, embedded SQLite, React/TypeScript static UI, server-sent events for job progress, systemd and cgroup v2 for resource enforcement. Expensive helpers are started on demand. No desktop environment, display manager, remote desktop, permanent VM, Kubernetes, external processing, or external storage dependency.
 
-The headless Arch cutover and cleanup are complete. ANVIL is the persistent systemd-boot default, the former Arch root and legacy boot artifacts were removed with explicit user approval, and shared `@home` / `@snapshots` were preserved. SSH, live mount layout, Wi-Fi/DNS, NTP, zram, Zsh plugins and ordinary reboot were verified. The user explicitly waived old-root rollback testing; that root no longer exists. See [`HEADLESS_REINSTALL.md`](HEADLESS_REINSTALL.md) for the migration record. M0/H0/M1 are closed; M2 is active.
+The headless Arch cutover and cleanup are complete. ANVIL is the persistent systemd-boot default, the former Arch root and legacy boot artifacts were removed with explicit user approval, and shared `@home` / `@snapshots` were preserved. SSH, live mount layout, Wi-Fi/DNS, NTP, zram, Zsh plugins and ordinary reboot were verified. The user explicitly waived old-root rollback testing; that root no longer exists. See [`HEADLESS_REINSTALL.md`](HEADLESS_REINSTALL.md) for the migration record. M0/H0/M1 are closed; M2 is paused, with its integration gate open.
 
 ## M1 application baseline
 
@@ -34,7 +34,7 @@ M1 implements the web/API foundation only. Rescue, Forge, the job coordinator, S
 - Operator credentials are provisioned out of band. The application requires an Argon2id PHC password hash and a random 32-byte HMAC session key; neither has a default. Sessions use an eight-hour HMAC-SHA256 signed cookie (HttpOnly, SameSite=Strict; Secure by default in code, overridden off for the direct-HTTP systemd deployment). Login is throttled to ten attempts per minute per process. No CORS policy is enabled.
 - The Nimbus systemd unit binds to `0.0.0.0:8080` for direct IPv4 access. systemd filters ingress/egress to loopback and RFC1918 private IPv4 ranges, then denies other IPs. This is defense in depth; do not configure router port forwarding.
 - Direct-LAN mode uses HTTP, so `ANVIL_COOKIE_SECURE=false` is required for browser sessions. Passwords and session cookies are not encrypted in transit. Use only on a trusted private LAN/WireGuard network, never public/untrusted Wi-Fi. A future TLS reverse proxy should restore Secure cookies.
-- Service account: anvil:anvil, system account with no login shell. Binary/UI under /opt/anvil, secrets in root-owned /etc/anvil/anvil.env, private state under /var/lib/anvil. The updated deployment is active on Nimbus with wildcard IPv4 binding; local health and credential preservation are confirmed.
+- Service account: anvil:anvil, system account with no login shell. Binary/UI under /opt/anvil, secrets in root-owned /etc/anvil/anvil.env, private state under /var/lib/anvil. The last confirmed M1 deployment used wildcard IPv4 binding; local health and credential preservation were confirmed. Removal is pending the operator running just uninstall.
 - The service unit begins with a 512 MiB memory ceiling and 64-task ceiling. These are service-process guardrails, not the future heavy-job budget; M2 must add separately measured per-job cgroup and disk enforcement.
 
 ## Resource contract

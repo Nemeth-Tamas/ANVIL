@@ -2,7 +2,7 @@
 
 Updated: 2026-12-13
 
-- Active milestone: **M2 — shared job coordinator (ACTIVE)**. M0/H0/M1 are CLOSED. M1 installer is now confirmed working on Nimbus.
+- Active milestone: **M2 — shared job coordinator (PAUSED)**. M0/H0/M1 are CLOSED. M1 installer is now confirmed working on Nimbus.
 - Repository: Nemeth-Tamas/ANVIL; default branch master. New agents: read AGENTS.md, this file, roadmap and architecture first.
 - Hardware: Intel i7-11700 (8C/16T), 8 GB RAM, 111.8 GB SSD. UEFI + systemd-boot 262.2; 1 GiB ESP.
 - Active root: Btrfs subvolume @anvil-headless; Arch Linux, hostname nimbus, kernel 7.3.8-arch1-1. The former @ root and nested system subvolumes were deleted after successful reboot validation.
@@ -19,11 +19,13 @@ Updated: 2026-12-13
 - Nimbus deployment (2026-12-13, user transcript): existing credentials preserved without prompt, service enabled and active, health returned ok (0.1.0), IPv4 wildcard listener confirmed in startup log. Service memory 10.4 MiB and 17 tasks at startup, 512 MiB/64-task ceilings. Remote browser reachability and effective IP filter have not been independently tested.
 - Security: never commit Wi-Fi credentials, IP/MAC, disk UUID inventory, SSH private keys, host keys, customer data, or machine-specific reports. Application secrets are provisioned out of band.
 
-- M2 implementation: synthetic-only durable queue, migrations v2/v3, exclusive FIFO lease, admission, independent socket-activated worker with kernel limits, fenced cancellation/recovery, authenticated API/SSE, and browser dashboard. New worker starts only after verifying its cgroup and private tmpfs; no customer inputs or arbitrary commands. CI for the complete slice is pending.
+- M2 implementation: synthetic-only durable queue, migrations v2/v3, exclusive FIFO lease, admission, independent socket-activated worker with kernel limits, fenced cancellation/recovery, authenticated API/SSE, and browser dashboard. New worker starts only after verifying its cgroup and private tmpfs; no customer inputs or arbitrary commands. Application checks #15 passed formatting, Clippy, Rust tests and release build; actual systemd worker isolation failed with worker start dependency errors. Frontend steps were skipped. M2 is not accepted.
 
 ## Next action
 
-Complete M2 CI (including real disposable Linux systemd worker tests). After passing, deploy on Nimbus with `cd ~/src/ANVIL && just buildinstall`. The installer backs up SQLite before migration, installs the on-demand worker socket/unit and separate service account, and preserves existing credentials. Open ANVIL on the existing trusted LAN; the dashboard should show a ready worker. Real Nimbus worker/resource validation is pending. Do not start M3 or use customer files until the relevant gates pass.
+The operator is repurposing Nimbus for a telecommunications appliance. ANVIL development is paused; retain the repository and all work. Run `cd ~/src/ANVIL && git pull --ff-only origin master && just uninstall` on Nimbus. This removes the runtime, stops and disables the app and worker socket, and preserves state, credentials, accounts, checkout, packages and OS/network/boot configuration. Real-host uninstall is not yet verified.
+
+On resumption, re-establish a suitable host, investigate the failed M2 systemd isolation integration in Application checks #15, and complete the remaining CI/real-host acceptance gates before deployment or M3. Do not assume Nimbus is still allocated to ANVIL.
 
 ## Acceptance
 
@@ -31,4 +33,4 @@ Complete M2 CI (including real disposable Linux systemd worker tests). After pas
 - **H0: PASS / CLOSED.** Headless host migration and user-approved removal of the old Arch root/legacy boot artifacts completed. Shared home and snapshots preserved.
 - **M1: PASS / CLOSED.** Rust formatting, Clippy, unit tests, release build, npm dependency audit at high severity, and React/TypeScript production build all passed in GitHub Actions. Cargo.lock and web/package-lock.json are committed. The static route, health endpoint, authentication boundary and SQLite migration have automated tests. The initial Nimbus deployment and authenticated UI were confirmed by the user; direct-LAN binding and local health now confirmed; remote browser access still unverified.
 
-- **M2: ACTIVE.** Runnable synthetic coordinator implemented; full CI and real Nimbus execution evidence pending. M3+ customer workloads require disk-backed bounded workspaces and encrypted transport; the 64 MiB tmpfs is intentionally synthetic-only.
+- **M2: PAUSED / NOT ACCEPTED.** Runnable synthetic coordinator implemented; actual systemd isolation CI failed and real Nimbus execution remains unverified. M3+ customer workloads require disk-backed bounded workspaces and encrypted transport; the 64 MiB tmpfs is intentionally synthetic-only.

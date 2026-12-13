@@ -171,3 +171,7 @@ buildinstall:
     echo
     echo "HTTP is not encrypted. Do not use on untrusted networks or configure router port forwarding."
     sudo systemctl --no-pager --full status anvil.service || true
+
+# Remove installed runtime; preserve source, credentials and state.
+uninstall:
+    bash scripts/uninstall.sh

@@ -18,7 +18,7 @@ Then inspect the latest commit and CI state on the repository's default branch b
 
 ## Current milestone
 
-**M2 — active; M1 complete.** The repository contains the Rust/Axum service, public liveness endpoint, Argon2id-backed operator login, signed session cookies, SQLite initialization/migration, React/TypeScript browser shell, systemd template, tests and locked CI. The first Nimbus installation is running and has been confirmed through the authenticated browser UI. M2 provides a synthetic-only shared job coordinator: persistent queue, resource admission, on-demand isolated worker, cancellation, restart recovery, authenticated API/SSE and job dashboard. Rescue and Forge are not enabled.
+**M2 — paused; M1 complete.** The repository contains the Rust/Axum service, public liveness endpoint, Argon2id-backed operator login, signed session cookies, SQLite initialization/migration, React/TypeScript browser shell, systemd template, tests and locked CI. The first Nimbus installation was confirmed through the authenticated browser UI. Nimbus is being repurposed for telecommunications. M2 provides a synthetic-only shared job coordinator: persistent queue, resource admission, on-demand isolated worker, cancellation, restart recovery, authenticated API/SSE and job dashboard. Rescue and Forge are not enabled.
 
 ## Development
 
@@ -60,7 +60,7 @@ The service refuses to start without both authentication secrets. Do not commit 
 
 ## Nimbus deployment boundary
 
-The checked-in systemd unit is the deployment configuration applied by `just buildinstall`. It runs as the dedicated unprivileged anvil account, uses /var/lib/anvil for private state, reads secrets from /etc/anvil/anvil.env, and serves the built UI from /opt/anvil/web/dist. The updated installation is active on Nimbus with direct IPv4 binding; future updates use `just buildinstall`.
+The checked-in systemd unit is the deployment configuration applied by `just buildinstall`. It runs as the dedicated unprivileged anvil account, uses /var/lib/anvil for private state, reads secrets from /etc/anvil/anvil.env, and serves the built UI from /opt/anvil/web/dist. The previous installation used direct IPv4 binding; its removal is pending the operator running `just uninstall`.
 
 The supplied unit binds to `0.0.0.0:8080` for direct IPv4 access from the trusted LAN. systemd applies an IP source-address allowlist for loopback and RFC1918 private IPv4 ranges, followed by a deny-all rule for other addresses. This is defense in depth, not a replacement for router/firewall controls.
 
@@ -81,6 +81,19 @@ The recipe builds both binaries, installs the systemd socket/template and an unp
 Open the existing trusted-LAN interface, authenticate, and use **Queue synthetic job** in the coordinator dashboard. You can queue several jobs and cancel queued or running work. Only one worker executes at once. The worker uses a 64 MiB private tmpfs and 256 MiB cgroup; no actual files or customer data may be submitted. A blocked worker is fail-closed; inspect `sudo journalctl -u anvil.service -u 'anvil-worker@*.service' -n 100 --no-pager` for diagnostics.
 
 Normal development without ANVIL_WORKER_SOCKET has the job API/dashboard but execution disabled. The CI worker integration script is designed only for a disposable Linux systemd runner, not for manual execution on Nimbus. Direct HTTP is not appropriate for customer data.
+
+## Uninstall / pause the project
+
+Run on the existing host checkout:
+
+~~~sh
+git pull --ff-only origin master
+just uninstall
+~~~
+
+This stops and disables the web service and worker socket, stops instantiated workers, and removes ANVIL-installed binaries/UI, unit files and ephemeral socket/lock files. It supports both M1-only and M2 installations. It preserves the Git checkout and history, `/var/lib/anvil`, `/etc/anvil`, service accounts, installed packages, boot configuration, SSH, and networking. No database or credentials are purged. No host OS rollback is attempted.
+
+Uninstall does not build or migrate M2. Before resuming on a suitable host, review the open M2 integration gate before using `just buildinstall`. Keep retained state/configuration together and protected; the non-login accounts preserve their original ownership.
 
 ## Non-negotiables
 
