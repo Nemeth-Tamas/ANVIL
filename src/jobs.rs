@@ -1,10 +1,11 @@
-//! Durable coordinator state. No worker or job API is enabled yet.
+//! Durable job state and fenced execution leases.
 
 use std::{path::Path, time::Duration};
 
 use anyhow::Result;
 use rand::{RngCore, rngs::OsRng};
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
+use serde::Serialize;
 
 pub struct JobStore {
     connection: Connection,
@@ -33,17 +34,91 @@ impl Outcome {
     }
 }
 
+#[derive(Debug, Serialize)]
+pub struct Job {
+    pub id: i64,
+    pub state: String,
+    pub kind: String,
+    pub progress: u8,
+    pub message: String,
+    pub cancel_requested: bool,
+    pub created_at: i64,
+    pub started_at: Option<i64>,
+    pub finished_at: Option<i64>,
+}
+
 impl JobStore {
     pub fn open(path: &Path) -> Result<Self> {
         let connection = Connection::open(path)?;
         connection.busy_timeout(Duration::from_secs(5))?;
+        connection.pragma_update(None, "synchronous", "FULL")?;
         Ok(Self { connection })
     }
 
     pub fn enqueue_synthetic(&self) -> Result<i64> {
-        self.connection
-            .execute("INSERT INTO jobs (kind) VALUES ('synthetic')", [])?;
-        Ok(self.connection.last_insert_rowid())
+        self.try_enqueue_synthetic()?
+            .ok_or_else(|| anyhow::anyhow!("job queue is full"))
+    }
+
+    /// Keep a bounded synthetic history and at most twenty outstanding jobs.
+    pub fn try_enqueue_synthetic(&self) -> Result<Option<i64>> {
+        let tx = self.connection.unchecked_transaction()?;
+        tx.execute(
+            "DELETE FROM jobs WHERE state NOT IN ('queued', 'running') AND id NOT IN (
+                SELECT id FROM jobs WHERE state NOT IN ('queued', 'running')
+                ORDER BY id DESC LIMIT 200
+            )",
+            [],
+        )?;
+        let id = tx
+            .query_row(
+                "INSERT INTO jobs (kind) SELECT 'synthetic'
+                 WHERE (SELECT COUNT(*) FROM jobs WHERE state IN ('queued', 'running')) < 20
+                 RETURNING id",
+                [],
+                |row| row.get(0),
+            )
+            .optional()?;
+        tx.commit()?;
+        Ok(id)
+    }
+
+    pub fn has_queued(&self) -> Result<bool> {
+        Ok(self.connection.query_row(
+            "SELECT EXISTS(SELECT 1 FROM jobs WHERE state = 'queued')",
+            [],
+            |row| row.get(0),
+        )?)
+    }
+
+    pub fn list(&self) -> Result<Vec<Job>> {
+        let mut statement = self.connection.prepare(
+            "SELECT id, state, kind, progress, message, cancel_requested,
+                    created_at, started_at, finished_at FROM jobs ORDER BY id DESC LIMIT 220",
+        )?;
+        let rows = statement.query_map([], |row| {
+            Ok(Job {
+                id: row.get(0)?,
+                state: row.get(1)?,
+                kind: row.get(2)?,
+                progress: row.get(3)?,
+                message: row.get(4)?,
+                cancel_requested: row.get(5)?,
+                created_at: row.get(6)?,
+                started_at: row.get(7)?,
+                finished_at: row.get(8)?,
+            })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    }
+
+    pub fn progress(&self, lease: &Lease, progress: u8) -> Result<bool> {
+        Ok(self.connection.execute(
+            "UPDATE jobs SET progress = MAX(progress, ?3),
+             message = CASE WHEN cancel_requested = 1 THEN 'Cancel requested' ELSE 'Executing synthetic job' END
+             WHERE id = ?1 AND state = 'running' AND lease_token = ?2",
+            params![lease.id, lease.token, progress.min(99)],
+        )? == 1)
     }
 
     /// Claim the oldest queued job, or return None if empty or busy.
@@ -57,7 +132,7 @@ impl JobStore {
         let id = transaction
             .query_row(
                 "UPDATE jobs
-                 SET state = 'running', started_at = unixepoch(), lease_token = ?1
+                 SET state = 'running', started_at = unixepoch(), lease_token = ?1, message = 'Starting worker'
                  WHERE id = (
                      SELECT id FROM jobs WHERE state = 'queued' ORDER BY id LIMIT 1
                  ) AND NOT EXISTS (SELECT 1 FROM jobs WHERE state = 'running')
@@ -75,6 +150,7 @@ impl JobStore {
         let changed = self.connection.execute(
             "UPDATE jobs
              SET cancel_requested = 1,
+                 message = CASE WHEN state = 'queued' THEN 'Canceled' ELSE 'Cancel requested' END,
                  finished_at = CASE WHEN state = 'queued' THEN unixepoch() ELSE NULL END,
                  state = CASE WHEN state = 'queued' THEN 'canceled' ELSE state END
              WHERE id = ?1 AND state IN ('queued', 'running')",
@@ -101,6 +177,10 @@ impl JobStore {
         let changed = self.connection.execute(
             "UPDATE jobs
              SET state = CASE WHEN cancel_requested = 1 THEN 'canceled' ELSE ?3 END,
+                 progress = CASE WHEN cancel_requested = 0 AND ?3 = 'succeeded' THEN 100 ELSE progress END,
+                 message = CASE WHEN cancel_requested = 1 OR ?3 = 'canceled' THEN 'Canceled'
+                                WHEN ?3 = 'succeeded' THEN 'Completed'
+                                ELSE 'Worker failed or timed out' END,
                  finished_at = unixepoch(), lease_token = NULL
              WHERE id = ?1 AND state = 'running' AND lease_token = ?2",
             params![lease.id, lease.token, outcome.as_str()],
@@ -113,7 +193,7 @@ impl JobStore {
     pub fn interrupt_after_cleanup(&self, lease: &Lease) -> Result<bool> {
         let changed = self.connection.execute(
             "UPDATE jobs
-             SET state = 'interrupted', finished_at = unixepoch(), lease_token = NULL
+             SET state = 'interrupted', message = 'Interrupted; worker cleanup verified', finished_at = unixepoch(), lease_token = NULL
              WHERE id = ?1 AND state = 'running' AND lease_token = ?2",
             params![lease.id, lease.token],
         )?;
@@ -155,6 +235,18 @@ mod tests {
             .query_row("SELECT state FROM jobs WHERE id = ?1", [id], |row| {
                 row.get(0)
             })?)
+    }
+
+    #[test]
+    fn queue_is_bounded() -> Result<()> {
+        let (_dir, path) = setup()?;
+        let store = JobStore::open(&path)?;
+        for _ in 0..20 {
+            assert!(store.try_enqueue_synthetic()?.is_some());
+        }
+        assert!(store.try_enqueue_synthetic()?.is_none());
+        assert_eq!(store.list()?.len(), 20);
+        Ok(())
     }
 
     #[test]

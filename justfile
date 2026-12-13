@@ -42,7 +42,7 @@ buildinstall:
     fi
 
     echo "==> Installing/updating build dependencies"
-    sudo pacman -Syu --needed base-devel rust nodejs npm git openssl curl just
+    sudo pacman -Syu --needed base-devel rust nodejs npm git openssl curl just sqlite
 
     echo "==> Building React frontend"
     (
@@ -64,16 +64,43 @@ buildinstall:
       sudo useradd --system --gid anvil --home-dir /var/lib/anvil --create-home --shell /usr/bin/nologin anvil
     fi
 
+    if ! getent group anvil-worker >/dev/null; then
+      sudo groupadd --system anvil-worker
+    fi
+    if ! getent passwd anvil-worker >/dev/null; then
+      sudo useradd --system --gid anvil-worker --home-dir /nonexistent --shell /usr/bin/nologin anvil-worker
+    fi
+
     sudo install -d -o root -g root -m 0755 /opt/anvil /opt/anvil/bin /opt/anvil/web /opt/anvil/web/dist
     sudo install -d -o anvil -g anvil -m 0700 /var/lib/anvil
     sudo install -d -o root -g root -m 0700 /etc/anvil
 
+    echo "==> Stopping existing application for a consistent update"
+    if sudo systemctl cat anvil.service >/dev/null 2>&1; then
+      sudo systemctl stop anvil.service
+    fi
+    if sudo systemctl cat anvil-worker.socket >/dev/null 2>&1; then
+      sudo systemctl stop anvil-worker.socket
+    fi
+
+    if sudo test -f /var/lib/anvil/anvil.sqlite3; then
+      echo "==> Backing up the application database before migration"
+      sudo -u anvil sqlite3 /var/lib/anvil/anvil.sqlite3 ".backup /var/lib/anvil/anvil.sqlite3.pre-buildinstall.tmp"
+      sudo -u anvil chmod 0600 /var/lib/anvil/anvil.sqlite3.pre-buildinstall.tmp
+      sudo -u anvil mv -f /var/lib/anvil/anvil.sqlite3.pre-buildinstall.tmp /var/lib/anvil/anvil.sqlite3.pre-buildinstall
+    fi
+
     echo "==> Installing application files"
     sudo install -o root -g root -m 0755 target/release/anvil /opt/anvil/bin/anvil
+    sudo install -o root -g root -m 0755 target/release/anvil-worker /opt/anvil/bin/anvil-worker
     sudo find /opt/anvil/web/dist -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
     sudo cp -a web/dist/. /opt/anvil/web/dist/
     sudo chown -R root:root /opt/anvil
     sudo install -o root -g root -m 0644 deploy/anvil.service /etc/systemd/system/anvil.service
+    sudo install -o root -g root -m 0644 deploy/anvil-worker.socket /etc/systemd/system/anvil-worker.socket
+    sudo install -o root -g root -m 0644 deploy/anvil-worker@.service /etc/systemd/system/anvil-worker@.service
+    sudo install -o root -g root -m 0644 deploy/anvil-worker.conf /etc/tmpfiles.d/anvil-worker.conf
+    sudo systemd-tmpfiles --create /etc/tmpfiles.d/anvil-worker.conf
 
     echo "==> Checking operator credentials"
     # /etc/anvil is intentionally root-only (0700), so test its contents via sudo.
@@ -104,6 +131,7 @@ buildinstall:
 
     echo "==> Enabling and restarting ANVIL"
     sudo systemctl daemon-reload
+    sudo systemctl enable --now anvil-worker.socket
     sudo systemctl enable anvil.service
     sudo systemctl restart anvil.service
 
@@ -121,7 +149,7 @@ buildinstall:
 
     if [[ -z "${health_response}" ]]; then
       echo "ANVIL did not become healthy. Service status and recent logs follow:" >&2
-      sudo systemctl --no-pager --full status anvil.service || true
+      sudo systemctl --no-pager --full status anvil.service anvil-worker.socket || true
       sudo journalctl -u anvil.service -n 80 --no-pager || true
       exit 1
     fi

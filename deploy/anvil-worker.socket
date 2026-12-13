@@ -1,0 +1,14 @@
+[Unit]
+Description=ANVIL on-demand isolated worker socket
+
+[Socket]
+ListenStream=/run/anvil-worker.sock
+SocketUser=anvil
+SocketGroup=anvil
+SocketMode=0600
+Accept=yes
+MaxConnections=1
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

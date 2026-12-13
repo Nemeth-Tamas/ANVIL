@@ -11,7 +11,7 @@ use axum::{
 use serde::Serialize;
 use tower_http::services::ServeDir;
 
-use crate::auth::{self, AuthState};
+use crate::{auth::{self, AuthState}, job_api::{self, JobApi}};
 
 #[derive(Serialize)]
 struct HealthResponse {
@@ -48,9 +48,23 @@ async fn security_headers(request: axum::extract::Request, next: Next) -> Respon
 }
 
 pub fn router(auth_state: AuthState, web_dir: PathBuf) -> Router {
+    build_router(auth_state, web_dir, None)
+}
+
+pub fn router_with_jobs(auth_state: AuthState, web_dir: PathBuf, jobs: JobApi) -> Router {
+    build_router(auth_state, web_dir, Some(jobs))
+}
+
+fn build_router(auth_state: AuthState, web_dir: PathBuf, jobs: Option<JobApi>) -> Router {
+    let mut api = auth::router(auth_state.clone());
+    if let Some(jobs) = jobs {
+        api = api.merge(job_api::routes(jobs).route_layer(
+            middleware::from_fn_with_state(auth_state, auth::require_auth),
+        ));
+    }
     Router::new()
         .route("/health", get(health))
-        .nest("/api", auth::router(auth_state))
+        .nest("/api", api)
         .fallback_service(ServeDir::new(web_dir).append_index_html_on_directories(true))
         .layer(DefaultBodyLimit::max(4096))
         .layer(middleware::from_fn(security_headers))
@@ -75,6 +89,33 @@ mod tests {
             .to_string();
 
         AuthState::new(password_hash, &"ab".repeat(32), false).expect("test auth state")
+    }
+
+    #[tokio::test]
+    async fn job_routes_require_authentication() -> anyhow::Result<()> {
+        let directory = tempfile::tempdir()?;
+        let database = crate::db::initialize(directory.path())?;
+        let app = router_with_jobs(
+            test_auth_state(),
+            PathBuf::from("web/dist"),
+            JobApi::new(
+                database,
+                directory.path().to_path_buf(),
+                crate::coordinator::WorkerStatus::new(false),
+            ),
+        );
+        for (method, uri) in [
+            ("GET", "/api/jobs"),
+            ("GET", "/api/jobs/events"),
+            ("POST", "/api/jobs"),
+            ("POST", "/api/jobs/1/cancel"),
+        ] {
+            let response = app.clone().oneshot(
+                Request::builder().method(method).uri(uri).body(Body::empty())?,
+            ).await?;
+            assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+        }
+        Ok(())
     }
 
     #[tokio::test]

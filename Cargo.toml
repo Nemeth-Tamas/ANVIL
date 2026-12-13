@@ -2,7 +2,8 @@
 name = "anvil"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.89"
+default-run = "anvil"
 publish = false
 
 [dependencies]
@@ -10,6 +11,7 @@ anyhow = "1.0.97"
 argon2 = "0.5.3"
 axum = "0.8.4"
 base64 = "0.22.1"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
 hex = "0.4.3"
 hmac = "0.12.1"
 rand = "0.8.5"

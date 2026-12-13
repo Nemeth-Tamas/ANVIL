@@ -119,3 +119,6 @@ Do not record sensitive host output here. Record only sanitized measurements and
 | 2026-12-13 | M1 / deploy | Application checks #12 and Bootstrap checks #112 on 58823382 | PASS: both GitHub workflows completed successfully. |
 | 2026-12-13 | M1 / deploy | Nimbus buildinstall after recipe fixes | PASS: existing credentials preserved with no prompt; service active/enabled, health ok, startup log confirms IPv4 wildcard binding. 10.4 MiB service memory and 17 tasks at startup; not a steady-state host benchmark. Remote LAN browser access and effective IP filtering remain unverified. |
 | 2026-12-13 | M2 | Queue/lease slice | IMPLEMENTED; CI pending. Tests added for v1 upgrade, migration idempotence, FIFO, simultaneous claims, database uniqueness, cancellation and explicit interrupted recovery. No worker process, resource isolation, disk quota or real-host job execution yet. |
+
+| 2026-12-13 | M2 | Slice 1 CI on 5aad75e | PASS: Application checks #13 and Bootstrap checks #113 completed successfully. |
+| 2026-12-13 | M2 | Full runnable synthetic coordinator | IMPLEMENTED; CI pending. Tests added for capacity rejection, bounded queue, instance lock, worker failure before claim, fenced completion, protected job routes, real systemd isolation, tmpfs ENOSPC, cgroup memory pressure, cancellation and restart reconciliation. Real Nimbus job execution not yet run. |

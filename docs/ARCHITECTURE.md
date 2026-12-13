@@ -53,11 +53,23 @@ Use measured `MemAvailable` and available filesystem bytes at admission, enforce
 
 Proposed states: queued, running, succeeded, failed, canceled, interrupted. Use an atomic claim/lease across all workers, never two heavy jobs at once. Store state and metadata in SQLite; originals/artifacts on disk outside the repo. Use per-job UUID workspace, streamed uploads, SHA-256 integrity, immutable originals, bounded stdout/stderr, and explicit error reporting. Reconcile stale jobs at service restart. Provide download and deletion controls.
 
-## M2 slice 1: durable lease store
+## M2: durable lease store
 
 Migration v2 introduces a synthetic-only jobs table. A partial unique index on running state is a database-level backstop for global exclusivity. An immediate SQLite transaction claims the oldest queued row and assigns a random opaque lease token; terminal updates require the matching token. A queued cancellation is immediate, while a running cancellation retains the lease until its executor confirms cleanup. Reopening the database never silently releases a running lease. Recovery exposes the persisted lease for a future supervisor, which must prove the previous worker is gone and cleanup is safe before interruption.
 
-This slice is internal only; no worker, job API, workspace, or customer data handling is enabled. Numeric database job IDs are ordering keys; future workspace identifiers must be separately generated UUIDs. The next slice must enforce actual per-job memory/process/disk bounds and establish exclusive supervisor ownership before automatic recovery.
+M2 extends the store with progress, a 20-job outstanding limit and retention of the latest 200 terminal synthetic rows at enqueue. SQLite writes use FULL synchronous mode for job metadata. No job files or customer artifacts exist yet.
+
+### M2 worker and resource enforcement
+
+- A separate, non-login anvil-worker account executes one fixed synthetic workload per Unix socket connection. systemd socket activation uses Accept=yes and MaxConnections=1; idle has no worker process. Socket access is restricted to the web service account. An independent root-created lock inode in /run is locked by the worker for its lifetime, even across socket restarts.
+- The coordinator holds its own exclusive instance file lock. It obtains a verified worker-ready byte before claiming the SQLite lease and sends a RUN byte only after the claim. A new probe must obtain the worker lock before completion or interrupted recovery may release the durable lease. No timeout or EOF alone releases the lease.
+- The worker is separately sandboxed from the API, with private network, restricted address families, read-only host filesystem, inaccessible application state/configuration, no privileges, 256 MiB cgroup memory, no swap, 8 tasks, 200% CPU quota, and 45-second runtime limit. Its private 64 MiB tmpfs workspace is mounted at /mnt in the worker namespace, not on the host. The worker verifies cgroup v2 ceilings, workspace mount/type/capacity and denial of IP sockets before reporting ready.
+- Admission requires measured MemAvailable >= 1 GiB + 256 MiB and at least 20 GiB available bytes on the application-state filesystem. Submission and execution both check admission. The workspace is memory-backed and cannot consume unbounded SSD space; future real file work needs a separately designed hard-bounded disk-backed store. The 5 GiB target remains a future measured heavy-work budget, not the current synthetic cap.
+- The synthetic worker writes fixed data only, checks cancellation or socket disconnect, removes its file and exits. Crash/timeout/OOM/cleanup failure leaves the lease held until a fresh isolated worker probe establishes safe recovery. No arbitrary commands, paths or uploads are accepted. Runtime and resource tests use synthetic data.
+- Browser routes are authenticated: GET/POST /api/jobs, POST /api/jobs/{id}/cancel, GET /api/jobs/events. Mutations require JSON with no unknown fields; no CORS. SSE sends bounded snapshots and closes after 15 events to revalidate sessions on reconnect; at most four streams and eight concurrent blocking database calls. The UI shows queue, worker state, progress, terminal states and cancel controls.
+- `just buildinstall` installs the worker socket, template, lock setup and dedicated account, stops active services for a consistent update, backs up the SQLite database before migration, and retains credentials. Restarts do not discard running leases.
+
+M2 is synthetic-only. Before customer data enters the appliance, verify TLS, input isolation, storage quotas, retention, and real-host measurements. No Rescue or Forge adapters are enabled.
 
 ## Rescue
 

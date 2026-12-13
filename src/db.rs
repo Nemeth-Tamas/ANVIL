@@ -10,6 +10,7 @@ use rusqlite::{Connection, TransactionBehavior};
 const MIGRATIONS: &[(i64, &str)] = &[
     (1, include_str!("../migrations/0001_initial.sql")),
     (2, include_str!("../migrations/0002_jobs.sql")),
+    (3, include_str!("../migrations/0003_job_progress.sql")),
 ];
 
 pub fn initialize(data_dir: &Path) -> Result<PathBuf> {
@@ -91,7 +92,7 @@ mod tests {
         )?;
         assert_eq!(value, "preserved");
         let version: i64 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        assert_eq!(version, 2);
+        assert_eq!(version, 3);
         Ok(())
     }
 
@@ -108,14 +109,14 @@ mod tests {
             |row| row.get(0),
         )?;
 
-        assert_eq!(version, 2);
+        assert_eq!(version, 3);
         assert_eq!(instance_name, "ANVIL");
         drop(connection);
 
         initialize(directory.path())?;
         let connection = Connection::open(&database_path)?;
         let version: i64 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        assert_eq!(version, 2);
+        assert_eq!(version, 3);
 
         Ok(())
     }

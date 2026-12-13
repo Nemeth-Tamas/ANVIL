@@ -1,7 +1,8 @@
 [Unit]
 Description=ANVIL internal service-engineering appliance
 Wants=network-online.target
-After=network-online.target
+Requires=anvil-worker.socket
+After=network-online.target anvil-worker.socket
 
 [Service]
 Type=simple
@@ -13,6 +14,7 @@ Environment=ANVIL_BIND=0.0.0.0:8080
 Environment=ANVIL_DATA_DIR=/var/lib/anvil
 Environment=ANVIL_WEB_DIR=/opt/anvil/web/dist
 Environment=ANVIL_COOKIE_SECURE=false
+Environment=ANVIL_WORKER_SOCKET=/run/anvil-worker.sock
 ExecStart=/opt/anvil/bin/anvil
 Restart=on-failure
 RestartSec=3s

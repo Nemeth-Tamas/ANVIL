@@ -47,6 +47,9 @@ jobs:
       - name: Build release binary
         run: cargo build --release --locked
 
+      - name: Exercise actual systemd worker isolation
+        run: bash scripts/test-worker-systemd.sh
+
       - name: Install frontend dependencies
         working-directory: web
         run: npm ci

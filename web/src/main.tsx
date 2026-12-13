@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { JobDashboard } from "./JobDashboard";
 import type { FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
@@ -15,6 +16,7 @@ function App() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [version, setVersion] = useState("");
+  const expireSession = useCallback(() => setAuthenticated(false), []);
 
   async function refreshSession() {
     try {
@@ -90,8 +92,8 @@ function App() {
         ) : authenticated ? (
           <div className="authenticated">
             <div className="status-line"><span className="status-dot" /> AUTHENTICATED</div>
-            <h2>Foundation online.</h2>
-            <p className="muted">The M1 application shell is ready. Rescue and Forge are not enabled yet.</p>
+            <h2>Engineering console online.</h2>
+            <p className="muted">The shared job coordinator is available for synthetic workloads. Rescue and Forge are not enabled yet.</p>
             <div className="panel-footer">
               <span className="version">ANVIL {version}</span>
               <button className="button button-quiet" onClick={() => void handleLogout()}>Sign out</button>
@@ -117,6 +119,8 @@ function App() {
           </form>
         )}
       </section>
+
+      {authenticated && <JobDashboard onExpired={expireSession} />}
 
       <footer className="footer">
         <span>RESCUE <i>·</i> FORGE <i>·</i> ONE WORKSPACE</span>

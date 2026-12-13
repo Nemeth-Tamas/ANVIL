@@ -1,6 +1,6 @@
-use std::env;
+use std::{env, path::PathBuf, sync::atomic::Ordering};
 
-use anvil::{app, config::Settings, db};
+use anvil::{app, config::Settings, coordinator, db, job_api::JobApi};
 use anyhow::{Context, Result, bail};
 use argon2::{Argon2, PasswordHasher, password_hash::SaltString};
 use rand::rngs::OsRng;
@@ -22,6 +22,7 @@ async fn main() -> Result<()> {
 
     let settings = Settings::from_env()?;
     let database_path = db::initialize(&settings.data_dir)?;
+    let _owner = coordinator::lock_owner(&settings.data_dir)?;
 
     let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
     tracing_subscriber::fmt().with_env_filter(filter).init();
@@ -36,12 +37,35 @@ async fn main() -> Result<()> {
         "ANVIL application listening"
     );
 
-    axum::serve(listener, app::router(settings.auth, settings.web_dir))
-        .with_graceful_shutdown(shutdown_signal())
-        .await
-        .context("serving ANVIL HTTP application")?;
-
-    Ok(())
+    let socket = env::var_os("ANVIL_WORKER_SOCKET").map(PathBuf::from);
+    let status = coordinator::WorkerStatus::new(socket.is_some());
+    let supervisor = socket
+        .map(|socket| {
+            coordinator::start(
+                database_path.clone(),
+                settings.data_dir.clone(),
+                socket,
+                status.clone(),
+            )
+        })
+        .transpose()?;
+    let stop = supervisor.as_ref().map(|handle| handle.stop.clone());
+    let jobs = JobApi::new(database_path, settings.data_dir, status);
+    let result = axum::serve(
+        listener,
+        app::router_with_jobs(settings.auth, settings.web_dir, jobs),
+    )
+    .with_graceful_shutdown(async move {
+        shutdown_signal().await;
+        if let Some(stop) = stop {
+            stop.store(true, Ordering::Release);
+        }
+    })
+    .await;
+    if let Some(supervisor) = supervisor {
+        supervisor.shutdown()?;
+    }
+    result.context("serving ANVIL HTTP application")
 }
 
 fn hash_password() -> Result<()> {

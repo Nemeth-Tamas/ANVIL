@@ -18,7 +18,7 @@ Then inspect the latest commit and CI state on the repository's default branch b
 
 ## Current milestone
 
-**M2 — active; M1 complete.** The repository contains the Rust/Axum service, public liveness endpoint, Argon2id-backed operator login, signed session cookies, SQLite initialization/migration, React/TypeScript browser shell, systemd template, tests and locked CI. The first Nimbus installation is running and has been confirmed through the authenticated browser UI. M2 begins with an internal durable queue and exclusive lease store. Worker execution, Rescue and Forge are not enabled.
+**M2 — active; M1 complete.** The repository contains the Rust/Axum service, public liveness endpoint, Argon2id-backed operator login, signed session cookies, SQLite initialization/migration, React/TypeScript browser shell, systemd template, tests and locked CI. The first Nimbus installation is running and has been confirmed through the authenticated browser UI. M2 provides a synthetic-only shared job coordinator: persistent queue, resource admission, on-demand isolated worker, cancellation, restart recovery, authenticated API/SSE and job dashboard. Rescue and Forge are not enabled.
 
 ## Development
 
@@ -67,6 +67,20 @@ The supplied unit binds to `0.0.0.0:8080` for direct IPv4 access from the truste
 **Direct-LAN mode uses plain HTTP and sets the session cookie's Secure attribute to false.** Passwords and session cookies are not encrypted in transit. Use it only on a trusted private network; do not use public/untrusted Wi-Fi and do not configure router port forwarding. Access it at `http://<Nimbus-LAN-IPv4>:8080`. The listener is IPv4-only. A future TLS reverse proxy can restore Secure cookies and encrypted transport.
 
 The `just buildinstall` recipe performs the Nimbus build and installation/update flow. It fast-forwards master first; if that pull changes the justfile itself, it re-executes Just so the same invocation uses the newly downloaded recipe (Just otherwise keeps executing the recipe it parsed before the pull). On the first installation only, it prompts for the operator password and stores its Argon2id hash plus a random session key in root-owned `/etc/anvil/anvil.env` (mode 0600). Subsequent runs detect that file with a privileged existence check and preserve both values without prompting or rotating them. The SQLite database remains under `/var/lib/anvil`.
+
+## M2 installation and synthetic jobs
+
+On Nimbus, from the existing repository clone:
+
+~~~sh
+just buildinstall
+~~~
+
+The recipe builds both binaries, installs the systemd socket/template and an unprivileged worker account, retains credentials, and saves the previous SQLite database as `/var/lib/anvil/anvil.sqlite3.pre-buildinstall` before migrating. It stops services for a consistent update. Existing running jobs are reconciled on the next boot only after a worker probe establishes that the old worker is gone.
+
+Open the existing trusted-LAN interface, authenticate, and use **Queue synthetic job** in the coordinator dashboard. You can queue several jobs and cancel queued or running work. Only one worker executes at once. The worker uses a 64 MiB private tmpfs and 256 MiB cgroup; no actual files or customer data may be submitted. A blocked worker is fail-closed; inspect `sudo journalctl -u anvil.service -u 'anvil-worker@*.service' -n 100 --no-pager` for diagnostics.
+
+Normal development without ANVIL_WORKER_SOCKET has the job API/dashboard but execution disabled. The CI worker integration script is designed only for a disposable Linux systemd runner, not for manual execution on Nimbus. Direct HTTP is not appropriate for customer data.
 
 ## Non-negotiables
 

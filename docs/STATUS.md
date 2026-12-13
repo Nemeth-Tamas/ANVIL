@@ -19,14 +19,16 @@ Updated: 2026-12-13
 - Nimbus deployment (2026-12-13, user transcript): existing credentials preserved without prompt, service enabled and active, health returned ok (0.1.0), IPv4 wildcard listener confirmed in startup log. Service memory 10.4 MiB and 17 tasks at startup, 512 MiB/64-task ceilings. Remote browser reachability and effective IP filter have not been independently tested.
 - Security: never commit Wi-Fi credentials, IP/MAC, disk UUID inventory, SSH private keys, host keys, customer data, or machine-specific reports. Application secrets are provisioned out of band.
 
-- M2 implementation: internal synthetic-only job store, FIFO claim, database-enforced single running lease, cancellation intent, fenced completion and explicit post-cleanup interruption. Unit tests added for concurrent claim, cancellation, recovery and migration. No actual job execution yet.
+- M2 implementation: synthetic-only durable queue, migrations v2/v3, exclusive FIFO lease, admission, independent socket-activated worker with kernel limits, fenced cancellation/recovery, authenticated API/SSE, and browser dashboard. New worker starts only after verifying its cgroup and private tmpfs; no customer inputs or arbitrary commands. CI for the complete slice is pending.
 
 ## Next action
 
-M2 slice 1 adds durable SQLite queue and exclusive lease primitives (migration v2). CI pending. No worker or API is enabled. Next: implement a fail-closed worker supervisor, enforce real memory/process and workspace disk bounds, and wire recovery/cancellation only after worker termination and cleanup are verifiable. Do not deploy customer workloads. No host action required for this slice.
+Complete M2 CI (including real disposable Linux systemd worker tests). After passing, deploy on Nimbus with `cd ~/src/ANVIL && just buildinstall`. The installer backs up SQLite before migration, installs the on-demand worker socket/unit and separate service account, and preserves existing credentials. Open ANVIL on the existing trusted LAN; the dashboard should show a ready worker. Real Nimbus worker/resource validation is pending. Do not start M3 or use customer files until the relevant gates pass.
 
 ## Acceptance
 
 - **M0: PASS / CLOSED.** ANVIL booted through the staged entry, independently accepted SSH, survived an ordinary reboot as the persistent default, and passed mount/network/NTP/service/zram checks. Zsh tooling and interactive plugins were restored and verified. User waived rollback to the old Arch installation.
 - **H0: PASS / CLOSED.** Headless host migration and user-approved removal of the old Arch root/legacy boot artifacts completed. Shared home and snapshots preserved.
 - **M1: PASS / CLOSED.** Rust formatting, Clippy, unit tests, release build, npm dependency audit at high severity, and React/TypeScript production build all passed in GitHub Actions. Cargo.lock and web/package-lock.json are committed. The static route, health endpoint, authentication boundary and SQLite migration have automated tests. The initial Nimbus deployment and authenticated UI were confirmed by the user; direct-LAN binding and local health now confirmed; remote browser access still unverified.
+
+- **M2: ACTIVE.** Runnable synthetic coordinator implemented; full CI and real Nimbus execution evidence pending. M3+ customer workloads require disk-backed bounded workspaces and encrypted transport; the 64 MiB tmpfs is intentionally synthetic-only.
