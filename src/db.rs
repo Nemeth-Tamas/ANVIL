@@ -5,9 +5,12 @@ use std::{
 };
 
 use anyhow::{Context, Result, bail};
-use rusqlite::Connection;
+use rusqlite::{Connection, TransactionBehavior};
 
-const MIGRATIONS: &[(i64, &str)] = &[(1, include_str!("../migrations/0001_initial.sql"))];
+const MIGRATIONS: &[(i64, &str)] = &[
+    (1, include_str!("../migrations/0001_initial.sql")),
+    (2, include_str!("../migrations/0002_jobs.sql")),
+];
 
 pub fn initialize(data_dir: &Path) -> Result<PathBuf> {
     fs::create_dir_all(data_dir)
@@ -22,8 +25,9 @@ pub fn initialize(data_dir: &Path) -> Result<PathBuf> {
     connection.pragma_update(None, "foreign_keys", "ON")?;
     connection.pragma_update(None, "synchronous", "NORMAL")?;
 
+    let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let current_version: i64 =
-        connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
+        transaction.pragma_query_value(None, "user_version", |row| row.get(0))?;
     let latest_version = MIGRATIONS.last().map_or(0, |(version, _)| *version);
     if current_version > latest_version {
         bail!(
@@ -36,13 +40,12 @@ pub fn initialize(data_dir: &Path) -> Result<PathBuf> {
             continue;
         }
 
-        let transaction = connection.transaction()?;
         transaction
             .execute_batch(sql)
             .with_context(|| format!("applying database migration {version}"))?;
         transaction.pragma_update(None, "user_version", version)?;
-        transaction.commit()?;
     }
+    transaction.commit()?;
 
     restrict_permissions(&database_path, 0o600)?;
     Ok(database_path)
@@ -67,6 +70,32 @@ mod tests {
     use super::*;
 
     #[test]
+    fn upgrades_existing_v1_database_without_losing_metadata() -> Result<()> {
+        let directory = tempfile::tempdir()?;
+        let path = directory.path().join("anvil.sqlite3");
+        let connection = Connection::open(&path)?;
+        connection.execute_batch(MIGRATIONS[0].1)?;
+        connection.pragma_update(None, "user_version", 1)?;
+        connection.execute(
+            "INSERT INTO app_metadata (key, value) VALUES ('test', 'preserved')",
+            [],
+        )?;
+        drop(connection);
+
+        initialize(directory.path())?;
+        let connection = Connection::open(&path)?;
+        let value: String = connection.query_row(
+            "SELECT value FROM app_metadata WHERE key = 'test'",
+            [],
+            |row| row.get(0),
+        )?;
+        assert_eq!(value, "preserved");
+        let version: i64 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
+        assert_eq!(version, 2);
+        Ok(())
+    }
+
+    #[test]
     fn initial_migration_is_applied_and_idempotent() -> Result<()> {
         let directory = tempfile::tempdir()?;
         let database_path = initialize(directory.path())?;
@@ -79,14 +108,14 @@ mod tests {
             |row| row.get(0),
         )?;
 
-        assert_eq!(version, 1);
+        assert_eq!(version, 2);
         assert_eq!(instance_name, "ANVIL");
         drop(connection);
 
         initialize(directory.path())?;
         let connection = Connection::open(&database_path)?;
         let version: i64 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        assert_eq!(version, 1);
+        assert_eq!(version, 2);
 
         Ok(())
     }

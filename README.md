@@ -18,7 +18,7 @@ Then inspect the latest commit and CI state on the repository's default branch b
 
 ## Current milestone
 
-**M1 — complete.** The repository contains the Rust/Axum service, public liveness endpoint, Argon2id-backed operator login, signed session cookies, SQLite initialization/migration, React/TypeScript browser shell, systemd template, tests and locked CI. The first Nimbus installation is running and has been confirmed through the authenticated browser UI. Rescue, Forge and job execution remain out of scope.
+**M2 — active; M1 complete.** The repository contains the Rust/Axum service, public liveness endpoint, Argon2id-backed operator login, signed session cookies, SQLite initialization/migration, React/TypeScript browser shell, systemd template, tests and locked CI. The first Nimbus installation is running and has been confirmed through the authenticated browser UI. M2 begins with an internal durable queue and exclusive lease store. Worker execution, Rescue and Forge are not enabled.
 
 ## Development
 
@@ -60,7 +60,7 @@ The service refuses to start without both authentication secrets. Do not commit 
 
 ## Nimbus deployment boundary
 
-The checked-in systemd unit is the deployment configuration applied by `just buildinstall`. It runs as the dedicated unprivileged anvil account, uses /var/lib/anvil for private state, reads secrets from /etc/anvil/anvil.env, and serves the built UI from /opt/anvil/web/dist. The first manual installation is already running on Nimbus; rerun `just buildinstall` to apply the updated direct-LAN listener and automate future updates.
+The checked-in systemd unit is the deployment configuration applied by `just buildinstall`. It runs as the dedicated unprivileged anvil account, uses /var/lib/anvil for private state, reads secrets from /etc/anvil/anvil.env, and serves the built UI from /opt/anvil/web/dist. The updated installation is active on Nimbus with direct IPv4 binding; future updates use `just buildinstall`.
 
 The supplied unit binds to `0.0.0.0:8080` for direct IPv4 access from the trusted LAN. systemd applies an IP source-address allowlist for loopback and RFC1918 private IPv4 ranges, followed by a deny-all rule for other addresses. This is defense in depth, not a replacement for router/firewall controls.
 
