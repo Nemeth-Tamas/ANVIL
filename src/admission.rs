@@ -46,7 +46,12 @@ pub fn filesystem_bytes(path: &Path, column: &str) -> Result<u64> {
         bail!("filesystem capacity unavailable");
     }
     let text = std::str::from_utf8(&output.stdout)?;
-    Ok(text.lines().last().context("empty df output")?.trim().parse()?)
+    Ok(text
+        .lines()
+        .last()
+        .context("empty df output")?
+        .trim()
+        .parse()?)
 }
 
 pub fn admit(data_dir: &Path) -> Result<()> {

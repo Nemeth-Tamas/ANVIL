@@ -219,7 +219,11 @@ async fn session() -> Json<SessionResponse> {
     })
 }
 
-pub(crate) async fn require_auth(State(state): State<AuthState>, request: Request, next: Next) -> Response {
+pub(crate) async fn require_auth(
+    State(state): State<AuthState>,
+    request: Request,
+    next: Next,
+) -> Response {
     let authorized =
         session_cookie(request.headers()).is_some_and(|token| state.verify_session(&token));
 

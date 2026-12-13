@@ -6,7 +6,10 @@ use axum::{
     Json, Router,
     extract::{Path, State},
     http::StatusCode,
-    response::{IntoResponse, Response, sse::{Event, Sse}},
+    response::{
+        IntoResponse, Response,
+        sse::{Event, Sse},
+    },
     routing::{get, post},
 };
 use serde::{Deserialize, Serialize};
@@ -60,7 +63,11 @@ async fn db<T: Send + 'static>(
     state: JobApi,
     operation: impl FnOnce(&JobStore) -> Result<T, ApiError> + Send + 'static,
 ) -> Result<T, ApiError> {
-    let permit = state.requests.clone().try_acquire_owned().map_err(|_| busy())?;
+    let permit = state
+        .requests
+        .clone()
+        .try_acquire_owned()
+        .map_err(|_| busy())?;
     tokio::task::spawn_blocking(move || {
         let _permit = permit;
         let store = JobStore::open(&state.database).map_err(internal)?;
@@ -113,10 +120,13 @@ async fn enqueue(
                 "Insufficient host resources or capacity unavailable",
             )
         })?;
-        store.try_enqueue_synthetic().map_err(internal)?.ok_or(ApiError(
-            StatusCode::CONFLICT,
-            "Queue is full (20 outstanding jobs)",
-        ))
+        store
+            .try_enqueue_synthetic()
+            .map_err(internal)?
+            .ok_or(ApiError(
+                StatusCode::CONFLICT,
+                "Queue is full (20 outstanding jobs)",
+            ))
     })
     .await?;
     Ok((StatusCode::CREATED, Json(serde_json::json!({ "id": id }))))
@@ -139,12 +149,15 @@ async fn cancel(
 }
 
 async fn events(State(state): State<JobApi>) -> Result<impl IntoResponse, ApiError> {
-    let permit = state.streams.clone().try_acquire_owned().map_err(|_| busy())?;
+    let permit = state
+        .streams
+        .clone()
+        .try_acquire_owned()
+        .map_err(|_| busy())?;
     // Short streams force periodic session revalidation on reconnect.
     // The permit is held for the lifetime of the stream, including disconnects.
-    let stream = futures_util::stream::unfold(
-        (state, permit, 0_u8),
-        |(state, permit, count)| async move {
+    let stream =
+        futures_util::stream::unfold((state, permit, 0_u8), |(state, permit, count)| async move {
             if count >= 15 {
                 return None;
             }
@@ -155,12 +168,17 @@ async fn events(State(state): State<JobApi>) -> Result<impl IntoResponse, ApiErr
                 Ok(snapshot) => Event::default()
                     .event("snapshot")
                     .json_data(snapshot)
-                    .unwrap_or_else(|_| Event::default().event("unavailable").data("Job state unavailable")),
-                Err(_) => Event::default().event("unavailable").data("Job state unavailable"),
+                    .unwrap_or_else(|_| {
+                        Event::default()
+                            .event("unavailable")
+                            .data("Job state unavailable")
+                    }),
+                Err(_) => Event::default()
+                    .event("unavailable")
+                    .data("Job state unavailable"),
             };
             Some((Ok::<_, Infallible>(event), (state, permit, count + 1)))
-        },
-    );
+        });
     Ok(Sse::new(stream))
 }
 
@@ -175,7 +193,10 @@ pub fn routes(state: JobApi) -> Router {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use axum::{body::Body, http::{Request, header}};
+    use axum::{
+        body::Body,
+        http::{Request, header},
+    };
     use tower::ServiceExt;
 
     #[tokio::test]
@@ -194,7 +215,9 @@ mod tests {
             .body(Body::from("{}"))?;
         let response = app.clone().oneshot(request).await?;
         assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
-        let response = app.oneshot(Request::builder().uri("/jobs").body(Body::empty())?).await?;
+        let response = app
+            .oneshot(Request::builder().uri("/jobs").body(Body::empty())?)
+            .await?;
         assert_eq!(response.status(), StatusCode::OK);
         Ok(())
     }

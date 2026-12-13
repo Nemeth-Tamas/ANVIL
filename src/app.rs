@@ -11,7 +11,10 @@ use axum::{
 use serde::Serialize;
 use tower_http::services::ServeDir;
 
-use crate::{auth::{self, AuthState}, job_api::{self, JobApi}};
+use crate::{
+    auth::{self, AuthState},
+    job_api::{self, JobApi},
+};
 
 #[derive(Serialize)]
 struct HealthResponse {
@@ -58,9 +61,12 @@ pub fn router_with_jobs(auth_state: AuthState, web_dir: PathBuf, jobs: JobApi) -
 fn build_router(auth_state: AuthState, web_dir: PathBuf, jobs: Option<JobApi>) -> Router {
     let mut api = auth::router(auth_state.clone());
     if let Some(jobs) = jobs {
-        api = api.merge(job_api::routes(jobs).route_layer(
-            middleware::from_fn_with_state(auth_state, auth::require_auth),
-        ));
+        api = api.merge(
+            job_api::routes(jobs).route_layer(middleware::from_fn_with_state(
+                auth_state,
+                auth::require_auth,
+            )),
+        );
     }
     Router::new()
         .route("/health", get(health))
@@ -110,9 +116,15 @@ mod tests {
             ("POST", "/api/jobs"),
             ("POST", "/api/jobs/1/cancel"),
         ] {
-            let response = app.clone().oneshot(
-                Request::builder().method(method).uri(uri).body(Body::empty())?,
-            ).await?;
+            let response = app
+                .clone()
+                .oneshot(
+                    Request::builder()
+                        .method(method)
+                        .uri(uri)
+                        .body(Body::empty())?,
+                )
+                .await?;
             assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
         }
         Ok(())

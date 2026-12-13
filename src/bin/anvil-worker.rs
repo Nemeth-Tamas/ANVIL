@@ -33,19 +33,26 @@ fn verify_isolation() -> Result<()> {
         .filter(|path| !path.is_empty())
         .context("dedicated cgroup v2 is required")?;
     let group = Path::new("/sys/fs/cgroup").join(relative);
-    let read = |name| -> Result<u64> {
-        Ok(fs::read_to_string(group.join(name))?.trim().parse()?)
-    };
+    let read = |name| -> Result<u64> { Ok(fs::read_to_string(group.join(name))?.trim().parse()?) };
     let memory = read("memory.max")?;
     let tasks = read("pids.max")?;
-    ensure!(memory > 0 && memory <= WORKER_MEMORY, "unsafe memory ceiling");
-    ensure!(read("memory.swap.max")? == 0, "worker swap must be disabled");
+    ensure!(
+        memory > 0 && memory <= WORKER_MEMORY,
+        "unsafe memory ceiling"
+    );
+    ensure!(
+        read("memory.swap.max")? == 0,
+        "worker swap must be disabled"
+    );
     ensure!(tasks > 0 && tasks <= 8, "unsafe task ceiling");
     let cpu = fs::read_to_string(group.join("cpu.max"))?;
     let mut fields = cpu.split_whitespace();
     let quota: u64 = fields.next().context("missing CPU quota")?.parse()?;
     let period: u64 = fields.next().context("missing CPU period")?.parse()?;
-    ensure!(quota > 0 && period > 0 && quota <= period.saturating_mul(2), "unsafe CPU ceiling");
+    ensure!(
+        quota > 0 && period > 0 && quota <= period.saturating_mul(2),
+        "unsafe CPU ceiling"
+    );
 
     let mounts = fs::read_to_string("/proc/self/mountinfo")?;
     let tmpfs = mounts.lines().any(|line| {
@@ -84,7 +91,10 @@ fn run_synthetic() -> Result<u8> {
     });
 
     let path = Path::new(WORKSPACE).join("synthetic.bin");
-    let mut file = OpenOptions::new().write(true).create_new(true).open(&path)?;
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&path)?;
     let result = (|| -> Result<u8> {
         let block = vec![0x5a; MIB as usize];
         for step in 1..=16 {
@@ -108,7 +118,10 @@ fn run_synthetic() -> Result<u8> {
 
 fn disk_probe() -> Result<u8> {
     let path = Path::new(WORKSPACE).join("disk-pressure.bin");
-    let mut file = OpenOptions::new().write(true).create_new(true).open(&path)?;
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&path)?;
     let block = vec![0x33; MIB as usize];
     let mut result = FAILED;
     for _ in 0..=64 {
@@ -142,7 +155,8 @@ fn main() -> Result<()> {
     // Independent kernel lock, held until process exit, supplements the
     // socket unit's MaxConnections=1 even if the socket unit is restarted.
     let lock = File::open(LOCK)?;
-    lock.try_lock().map_err(|error| anyhow::anyhow!("worker busy: {error}"))?;
+    lock.try_lock()
+        .map_err(|error| anyhow::anyhow!("worker busy: {error}"))?;
     verify_isolation()?;
     send(READY)?;
 

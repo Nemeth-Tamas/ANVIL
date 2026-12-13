@@ -101,13 +101,9 @@ pub fn start(
         .name("anvil-coordinator".to_owned())
         .spawn(move || {
             while !signal.load(Ordering::Acquire) {
-                let result = tick(
-                    &mut store,
-                    &socket,
-                    &status,
-                    &signal,
-                    || admission::admit(&data_dir),
-                );
+                let result = tick(&mut store, &socket, &status, &signal, || {
+                    admission::admit(&data_dir)
+                });
                 if let Err(error) = result {
                     if status.set(BLOCKED) != BLOCKED {
                         tracing::warn!(%error, "coordinator blocked; no new work admitted");
@@ -193,8 +189,7 @@ fn execute(
                 202 => return Ok(Outcome::Failed),
                 _ => bail!("invalid worker response"),
             },
-            Err(error)
-                if matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {}
+            Err(error) if matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {}
             Err(error) => return Err(error.into()),
         }
     }
@@ -281,8 +276,14 @@ mod tests {
         let second = store.enqueue_synthetic()?;
         tick(&mut store, &socket, &status, &stop, || Ok(()))?;
         let jobs = store.list()?;
-        assert_eq!(jobs.iter().find(|job| job.id == first).unwrap().state, "succeeded");
-        assert_eq!(jobs.iter().find(|job| job.id == second).unwrap().state, "queued");
+        assert_eq!(
+            jobs.iter().find(|job| job.id == first).unwrap().state,
+            "succeeded"
+        );
+        assert_eq!(
+            jobs.iter().find(|job| job.id == second).unwrap().state,
+            "queued"
+        );
 
         thread::sleep(Duration::from_millis(500));
         let cancellation_db = path.clone();
@@ -311,7 +312,11 @@ mod tests {
             let store = JobStore::open(&stopper_db)?;
             let deadline = Instant::now() + Duration::from_secs(10);
             while Instant::now() < deadline {
-                if store.list()?.iter().any(|job| job.id == interrupted && job.progress > 0) {
+                if store
+                    .list()?
+                    .iter()
+                    .any(|job| job.id == interrupted && job.progress > 0)
+                {
                     signal.store(true, Ordering::Release);
                     return Ok(());
                 }
@@ -321,7 +326,10 @@ mod tests {
         });
         assert!(tick(&mut store, &socket, &status, &stop_signal, || Ok(())).is_err());
         stopper.join().expect("stopper thread")?;
-        assert_eq!(store.running_lease()?.expect("retained lease").id, interrupted);
+        assert_eq!(
+            store.running_lease()?.expect("retained lease").id,
+            interrupted
+        );
         drop(store);
         let mut store = JobStore::open(&path)?;
         ready()?;
